@@ -47,11 +47,22 @@ O CXA substituiu esse fluxo: agora o jogador se inscreve pelo site e não preenc
 - Exportação da lista de confirmados para o Swiss Manager.
 
 ## Demonstração
-
-![Página inicial](./screenshots/home.png)
-### Apresentação da página inicial
-
-
+<figure>
+  <img src="./screenshots/home.png" alt="Dashboard do sistema">
+  <figcaption>Apresentação da página inicial.</figcaption>
+</figure>
+<figure>
+  <img src="./screenshots/erroInscri.png" alt="Dashboard do sistema">
+  <figcaption>Conferência nas fontes oficiais da FIDE e CBX e indentificando erros, impedindo a inscrição com informações erradas.</figcaption>
+</figure>
+<figure>
+  <img src="./screenshots/erroInscri.png" alt="Dashboard do sistema">
+  <figcaption>Página de anáslise das inscrições, com as informações centralizadas de todos os jogadores.</figcaption>
+</figure>
+<figure>
+  <img src="./screenshots/erroInscri.png" alt="Dashboard do sistema">
+  <figcaption>Tabela gerada automaticamente pelo sistema para o programa Swiss Manager.</figcaption>
+</figure>
 
 
 

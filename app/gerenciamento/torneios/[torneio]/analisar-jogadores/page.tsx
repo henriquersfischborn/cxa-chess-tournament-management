@@ -121,7 +121,7 @@ export default async function Players({params}: {params: Promise<{ torneio: stri
         <>
             <div id='content'>
 
-                <h1>Analisar jogadores: {tournment.title}</h1>
+                <h1 style={{textAlign: 'start'}}>Analisar jogadores: {tournment.title}</h1>
                 <div id='info'>
                     <div className="texts">
                         <p className='informations'>
