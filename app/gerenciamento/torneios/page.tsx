@@ -8,6 +8,7 @@ import { deleteTournment } from './[torneio]/deletar-jogadores/action'
 import DeleteButton from './[torneio]/deletar-jogadores/button'
 import { closeInscri, openInscri } from './editOpenInscri'
 import { ButtonClose, ButtonOpen } from './buttonsOpenClose'
+import { titleToSlug } from '@/lib/torneio-slug'
 
 type Tournment = {
     title: string,
@@ -165,11 +166,11 @@ export default async function Tournments() {
                             
                             
                             <div className='buttons'>
-                                <a href={`/gerenciamento/torneios/${tournment.title.split(' ').join('~')}/editar`} className='button red'>Editar informações</a>
-                                
+                                <a href={`/gerenciamento/torneios/${titleToSlug(tournment.title)}/editar`} className='button red'>Editar informações</a>
+
                                 <DeleteButton id={Number(tournment.id) }/>
-                                
-                                <a href={`/gerenciamento/torneios/${tournment.title.split(' ').join('~')}/analisar-jogadores`} className='button gray'>Analisar jogadores inscritos</a>
+
+                                <a href={`/gerenciamento/torneios/${titleToSlug(tournment.title)}/analisar-jogadores`} className='button gray'>Analisar jogadores inscritos</a>
                             </div>
                         </div>
                     )}) : (
@@ -247,11 +248,11 @@ export default async function Tournments() {
                             
                             
                             <div className='buttons'>
-                                <a href={`/gerenciamento/torneios/${tournment.title.split(' ').join('~')}/editar`} className='button red'>Editar informações</a>
-                                
+                                <a href={`/gerenciamento/torneios/${titleToSlug(tournment.title)}/editar`} className='button red'>Editar informações</a>
+
                                 <DeleteButton id={Number(tournment.id) }/>
-                                
-                                <a href={`/gerenciamento/torneios/${tournment.title.split(' ').join('~')}/analisar-jogadores`} className='button gray'>Analisar jogadores inscritos</a>
+
+                                <a href={`/gerenciamento/torneios/${titleToSlug(tournment.title)}/analisar-jogadores`} className='button gray'>Analisar jogadores inscritos</a>
                             </div>
                         </div>
                     )}) : (

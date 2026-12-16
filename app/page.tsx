@@ -5,6 +5,7 @@ import { headers } from 'next/headers'
 import { auth } from "@/auth";
 import db from "@/lib/db";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { titleToSlug } from "@/lib/torneio-slug";
 
 
 export default async function Home() {
@@ -179,7 +180,7 @@ export default async function Home() {
                   <span>Local: <a target='_blank' href={tournment.local_link ? tournment.local_link : '#'} className="link">{tournment.local}</a></span>
                 </p>
               </div>
-              <a href={`/torneios-abertos/${tournment.title.split(' ').join('~')}`} className="button blue">Inscreva-se</a>
+              <a href={`/torneios-abertos/${titleToSlug(tournment.title)}`} className="button blue">Inscreva-se</a>
             </div>
             {folders[tournment.title.split(' ').join('~')] ? (
               <img src={folders[tournment.title.split(' ').join('~')]} alt="torneio" fetchPriority='low' loading='lazy' decoding='async'/>

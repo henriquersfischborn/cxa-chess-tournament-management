@@ -3,6 +3,7 @@ import './responsive.css'
 
 import redirectTournment from './redirect'
 import { redirect } from 'next/navigation'
+import { titleToSlug } from '@/lib/torneio-slug'
 
 import { getSupabaseAdmin } from '@/lib/supabase'
 import classifyTime from '@/lib/classifyTime'
@@ -97,7 +98,9 @@ export default async function layoutEditInfoTorneio({children, params}: {childre
         }
     }
 
-    const tournment = await redirectTournment(inscriData.torneio.title.split(' ').join('~'))
+    // Aqui o título vem do banco, mas passa pelo mesmo par slug/título das rotas
+    // para o segmento chegar ao `redirectTournment` no formato que ele espera.
+    const tournment = await redirectTournment(titleToSlug(inscriData.torneio.title))
     if (!tournment) {
         redirect('/torneios-abertos')
     }

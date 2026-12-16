@@ -29,7 +29,7 @@ O CXA substituiu esse fluxo: agora o jogador se inscreve pelo site e não preenc
 
 ### Para o jogador
 
-- Cadastro e login com e-mail e senha ou conta Google.
+- Cadastro e login com e-mail e senha ou com Google.
 - Lista de torneios com inscrições abertas.
 - Inscrição em torneio com consulta automática dos dados do jogador nas bases da FIDE e da CBX.
 - Categoria e divisão sugeridas a partir da data de nascimento e do gênero.
@@ -46,6 +46,15 @@ O CXA substituiu esse fluxo: agora o jogador se inscreve pelo site e não preenc
 - Gestão de contas administrativas.
 - Exportação da lista de confirmados para o Swiss Manager.
 
+## Demonstração
+
+![Página inicial](./screenshots/home.png)
+### Apresentação da página inicial
+
+
+
+
+
 ## Tecnologias
 
 | Tecnologia | Função no projeto |
@@ -54,21 +63,12 @@ O CXA substituiu esse fluxo: agora o jogador se inscreve pelo site e não preenc
 | React 19 + TypeScript | Interface e tipagem estática |
 | Tailwind CSS 4 | Estilização |
 | PostgreSQL (Supabase) | Banco de dados e armazenamento de comprovantes e regulamentos |
-| Prisma 7 | ORM e migrações do banco |
+| Prisma 7 | ORM de integração do banco |
 | Auth.js (NextAuth v5) | Autenticação por credenciais e Google |
 | Cheerio | Consulta às bases oficiais da FIDE e da CBX |
 | Resend + React Email | E-mails transacionais |
-| Vitest | Testes automatizados |
 | Vercel | Hospedagem e deploy contínuo |
 
-## Diferenciais técnicos
-
-- **Integração com as bases oficiais da FIDE e da CBX.** Ao informar o ID, o sistema consulta as páginas públicas e devolve nome, rating, federação e título normalizados. Os dados oficiais são reconfirmados no servidor no momento do envio, e uma fonte externa fora do ar não bloqueia a inscrição do jogador.
-- **Exportação para o Swiss Manager.** A lista de confirmados é gerada em `.txt` no formato de colunas exigido pelo programa oficial de emparceiramento.
-- **Autenticação e controle de permissões.** Senhas em Argon2id e autorização revalidada no banco a cada requisição — um administrador rebaixado perde o acesso imediatamente.
-- **Integração com o Supabase.** Banco e arquivos com a chave privilegiada restrita ao servidor, garantida em tempo de build.
-- **Regras de negócio isoladas da infraestrutura.** Categoria, divisão e duplicidade vivem em módulos puros, reaproveitados no cliente e no servidor, o que permite testá-los sem banco de dados.
-- **219 casos de teste automatizados com Vitest**, concentrados nas regras de inscrição, autorização, validação de comprovante e integrações externas.
 
 ## Autor
 

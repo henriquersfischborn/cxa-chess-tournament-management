@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from '@/lib/supabase'
 import db from '@/lib/db'
 import classifyTime from '@/lib/classifyTime'
 import TournamentsList, { type TournamentListItem } from './tournaments-list'
+import { titleToSlug } from '@/lib/torneio-slug'
 
 const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
 
@@ -47,7 +48,7 @@ export default async function OpenTournments() {
     const list: TournamentListItem[] = []
 
     for (const tournment of tournments) {
-        const slug = tournment.title.split(" ").join("~")
+        const slug = titleToSlug(tournment.title)
 
         const digitalTime = Number(tournment.tempo_torneio_time_digitalTotempo?.time)
         const digitalPlus = Number(tournment.tempo_torneio_time_digitalTotempo?.plus)

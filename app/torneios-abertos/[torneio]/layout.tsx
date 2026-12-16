@@ -3,6 +3,7 @@ import './responsive.css'
 
 import redirectTournment from './redirect'
 import { redirect } from 'next/navigation'
+import { slugToTitle } from '@/lib/torneio-slug'
 
 import { getSupabaseAdmin } from '@/lib/supabase'
 import classifyTime from '@/lib/classifyTime'
@@ -92,7 +93,7 @@ export default async function layoutTorneio({children, params}: {children: React
         <>
             <div id='bars-content' style={{width: '100%', height: '100%', justifyContent: 'center'}}>
                 <div id='form-content'>
-                    <h1 style={{width: '100%', textAlign: 'start'}} id='torneio-title'>{torneio.split('~').join(' ')}</h1>
+                    <h1 style={{width: '100%', textAlign: 'start'}} id='torneio-title'>{slugToTitle(torneio)}</h1>
                     
                     <div id='informations'>
                         <div id='l1'>

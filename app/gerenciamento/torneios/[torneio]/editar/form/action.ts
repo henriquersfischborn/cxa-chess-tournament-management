@@ -19,10 +19,23 @@ export default async function addTournmentForm(prev: NewTournment, formdata: For
         throw error
     }
 
+    const defaultTournment = JSON.parse(String(formdata.get('defaultTournment')))
+
+    if (!(defaultTournment && defaultTournment.id)) return {message: 'Fracasso'}
+
+    const idTorneio = Number(defaultTournment.id)
+
+    if (!Number.isInteger(idTorneio)) return {message: 'Fracasso'}
+
+    // Os arquivos são nomeados pelo id do torneio, nunca pelo título: é o id que
+    // todas as telas usam para procurar o folder, o regulamento e o QR Code
+    // (`folders/<id>`, `regulamentos/<id>`, `qrCodes/<id>`). Nomear pelo título
+    // fazia todo arquivo enviado por esta tela ficar invisível — e um título
+    // novo, com acento ou espaço, ia direto para o caminho do Storage.
     const fileFolder = formdata.get('fileFolder') as File
-    const fileFolderPath = fileFolder.size != 0 ? `folders/${formdata.get('title')}` : ''
+    const fileFolderPath = fileFolder.size != 0 ? `folders/${idTorneio}` : ''
     if (fileFolder.size != 0) {
-        
+
         const supabaseAdmin = await getSupabaseAdmin()
         const {error} = await supabaseAdmin.storage.from('publics').upload(fileFolderPath, fileFolder, {
             upsert: true,
@@ -31,23 +44,23 @@ export default async function addTournmentForm(prev: NewTournment, formdata: For
     }
 
     const fileReg = formdata.get('fileReg') as File
-    const fileRegPath = fileReg.size != 0 ? `regulamentos/${formdata.get('title')}` : ''
+    const fileRegPath = fileReg.size != 0 ? `regulamentos/${idTorneio}` : ''
     if (fileReg.size != 0) {
-        
+
         const supabaseAdmin = await getSupabaseAdmin()
         const {error} = await supabaseAdmin.storage.from('publics').upload(fileRegPath, fileReg, {
             upsert: true,
-            contentType: fileFolder.type
+            contentType: fileReg.type
         })
     }
 
     const fileQr = formdata.get('fileQr') as File
-    const fileQrPath = fileQr.size != 0 ? `qrCodes/${formdata.get('title')}` : ''
+    const fileQrPath = fileQr.size != 0 ? `qrCodes/${idTorneio}` : ''
     if (fileQr.size != 0) {
         const supabaseAdmin = await getSupabaseAdmin()
         const {error} = await supabaseAdmin.storage.from('publics').upload(fileQrPath, fileQr, {
             upsert: true,
-            contentType: fileFolder.type
+            contentType: fileQr.type
         })
     }
     
@@ -90,15 +103,7 @@ export default async function addTournmentForm(prev: NewTournment, formdata: For
 
     const date_e = new Date(y_e, m_e - 1, d_e, h_e, mi_e)
     const date_i = new Date(y_i, m_i - 1, d_i, h_i, mi_i)
-    
 
-    const defaultTournment = JSON.parse(String(formdata.get('defaultTournment')))
-
-    if (!(defaultTournment && defaultTournment.id)) return {message: 'Fracasso'}
-
-    const idTorneio = Number(defaultTournment.id)
-
-    if (!Number.isInteger(idTorneio)) return {message: 'Fracasso'}
 
     const emails = JSON.parse(String(formdata.get('emails'))) as string[]
 
