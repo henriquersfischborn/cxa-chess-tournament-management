@@ -6,11 +6,11 @@
 
 # CXA — Gerenciamento de inscrições em torneios de xadrez
 
-
-
 **Sistema web desenvolvido para o Clube de Xadrez de Araranguá para organizar inscrições em torneios de xadrez, conferir suas informações em fontes oficiais e preparar a lista de emparceiramento para a equipe de arbitragem.**
 
 O sistema está publicado e em produção em: **[cxararangua.com.br](https://www.cxararangua.com.br/)**
+
+To access the README in English, [click here](./README-english.md)
 
 
 
