@@ -12,6 +12,10 @@
 
 # testing
 /coverage
+# DDL gerado por scripts/test-schema.mjs (cache do schema de teste)
+.cxa-test-ddl.sql
+# artefatos locais (o teste de integração grava o TXT do Swiss Manager aqui)
+/.scratch/
 
 # next.js
 /.next/

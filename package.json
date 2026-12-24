@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "test:integracao": "node scripts/test-schema.mjs test",
     "postinstall": "prisma generate",
     "email": "react-email dev --dir app/api/email-elements"
   },

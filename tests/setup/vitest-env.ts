@@ -1,0 +1,42 @@
+/**
+ * Preparação comum a todos os testes.
+ *
+ * Carrega `.env`/`.env.local` e, **somente quando `CXA_TEST_SCHEMA` está
+ * definido**, reescreve `DATABASE_URL` para apontar para esse schema Postgres
+ * isolado. Isso permite que a suíte de integração rode contra um banco de
+ * verdade sem escrever uma linha sequer em `public` (o schema usado em
+ * produção).
+ *
+ * Sem `CXA_TEST_SCHEMA`, `DATABASE_URL` fica exatamente como está no `.env` —
+ * e isso é seguro porque nenhum teste unitário abre conexão: eles trocam
+ * `@/lib/db` por um duplo.
+ */
+import path from 'node:path'
+import { config as loadEnv } from 'dotenv'
+
+const raiz = process.cwd()
+
+loadEnv({ path: path.join(raiz, '.env') })
+loadEnv({ path: path.join(raiz, '.env.local') })
+
+const schema = process.env.CXA_TEST_SCHEMA
+
+if (schema) {
+    // Trava de segurança: o schema de teste nunca pode ser o de produção.
+    if (schema === 'public' || schema.trim() === '') {
+        throw new Error(
+            `CXA_TEST_SCHEMA inválido ("${schema}"). Use um schema isolado, como cxa_test.`
+        )
+    }
+
+    const base = process.env.DATABASE_URL
+
+    if (!base) {
+        throw new Error('CXA_TEST_SCHEMA definido, mas DATABASE_URL está vazio.')
+    }
+
+    const separador = base.includes('?') ? '&' : '?'
+
+    process.env.DATABASE_URL =
+        base + separador + 'options=' + encodeURIComponent(`-c search_path=${schema}`)
+}
