@@ -156,6 +156,7 @@ A maioria **não** leva `'use server'` de propósito.
 | [`user.ts`](../lib/user.ts) | busca usuário por e-mail (case-insensitive), verifica senha argon2, cria usuário do Google | sim |
 | [`supabase.ts`](../lib/supabase.ts) | cliente privilegiado do Supabase | sim |
 | [`auth-guard.ts`](../lib/auth-guard.ts) | `requireUser()`, `requireAdmin()`, `UnauthorizedError` — **fronteira de autorização** | sim |
+| [`auth-page.ts`](../lib/auth-page.ts) | `requireAdminPage()`, `requireUserPage()` — as mesmas guardas para páginas, desviando para `/` em vez de lançar (ver [TROUBLESHOOTING §11](./TROUBLESHOOTING.md#11-ninguém-consegue-entrar-no-gerenciamento)) | sim |
 | [`regras-inscricao.ts`](../lib/regras-inscricao.ts) | elegibilidade de categoria e divisão; prazo de inscrição | não (puro) |
 | [`inscricao-duplicada.ts`](../lib/inscricao-duplicada.ts) | detecta mesmo jogador duas vezes no torneio | não (usa `db`) |
 | [`password.ts`](../lib/password.ts) | requisitos mínimos de senha | não (puro) |
@@ -190,7 +191,7 @@ Convenções de marcador — **leia antes de criar módulo em `lib/`**:
 
 ## 6. `tests/`
 
-23 arquivos `*.test.ts` (264 casos), `stubs/server-only.ts` (alias obrigatório do
+25 arquivos `*.test.ts` (276 casos), `stubs/server-only.ts` (alias obrigatório do
 Vitest), `setup/vitest-env.ts` (carrega `.env` e isola o schema) e
 `integration/system.test.ts` (50 casos contra Postgres real, só rodam com
 `CXA_TEST_SCHEMA`). Ver [`TESTING.md`](./TESTING.md).

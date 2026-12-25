@@ -5,7 +5,7 @@ de Araranguá**.
 
 ```
 Sistema publicado: https://www.cxararangua.com.br/
-Stack:             Next.js 16.4.3 · React 19 · TypeScript 5.9
+Stack:             Next.js 16.5.3 · React 19 · TypeScript 6.0
                    PostgreSQL (Supabase) · Prisma 7 · Auth.js v5
 ```
 
@@ -104,7 +104,7 @@ Se você só puder ler cinco linhas:
 
 - O sistema **funciona e está publicado**, mas **não há evidência de uso em
   torneio real** (o TCC declara validação apenas interna).
-- A suíte de testes **executa**: 264 casos unitários (`npm test`) e 50 de
+- A suíte de testes **executa**: 276 casos unitários (`npm test`) e 50 de
   integração contra um banco isolado (`npm run test:integracao`). Ela não cobre
   tela nem `proxy.ts` — `npx tsc --noEmit` continua sendo a checagem mais barata.
 - A consulta à FIDE depende de um Cloudflare Worker (`FIDE_PROXY`) — ativo em

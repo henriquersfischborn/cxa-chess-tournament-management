@@ -98,6 +98,27 @@ isolamento: ids iguais em arquivos diferentes já colidem na prática
 
 **Registro.** **Inferência** — não há comentário justificando.
 
+### A7. Três dependências param no teto do ecossistema, não no `latest`
+
+**Contexto.** `npm outdated` acusa versões maiores que a ferramenta que consome
+o pacote ainda não suporta. Trocar só o número no `package.json` quebra o
+projeto.
+
+**Decisão.** Em dez/2026:
+
+| Pacote | Fica em | Por quê |
+| --- | --- | --- |
+| `typescript` | **6.0.x** | `typescript-eslint@8.72` e `eslint-config-next@16.5.3` declaram peer `typescript >=4.8.4 <6.1.0`. O 7.x também não publica `lib/typescript.js`, que é exatamente o caminho que `next build` resolve (`next/dist/lib/typescript/runTypeScriptCli.js:56`); sem ele o build aborta com "TypeScript não instalado". |
+| `eslint` | **9.x** | `eslint@10` é aceito pela `eslint-config-next`, mas os plugins que ela embute (`eslint-plugin-import`, `jsx-a11y`, `react`) declaram peer `<=9`: `npm ls eslint` passa a listar `invalid` / `ELSPROBLEMS`. |
+| `prisma` | **7.10.1** | `prisma@8.0.1` existe só para a CLI; `@prisma/client` e `@prisma/adapter-pg` ainda não têm release 8 — e os três têm de andar juntos. |
+
+**Consequência.** Subir qualquer um dos três depende de release da
+`eslint-config-next`, do `typescript-eslint` ou do `@prisma/client` — não é
+trabalho de troca de versão. `@types/node` acompanha o runtime (Node 26).
+
+**Registro.** Verificado com `npx tsc --noEmit`, `npx next build`, `npm test` e
+`npm ls`; números em [`ARCHITECTURE.md`](./ARCHITECTURE.md#3-stack-e-o-papel-de-cada-dependência).
+
 ---
 
 ## B. Autenticação e autorização
@@ -462,4 +483,4 @@ trabalhar em algum deles, **decida e documente**.
 | `imask` declarado e não usado | `package.json` | remover? |
 | `components/ui/switch` completo e não usado | sem coluna de "ativo" no schema | abandonado ou pendente? |
 | Migrations não refletem o schema | só `usuario` está em `prisma/migrations` | gerar baseline a partir do banco? ver [`DATABASE.md`](./DATABASE.md) |
-| Suíte de testes não executava | faltava `vitest.config.ts` | resolvido: 264 unitários + 50 de integração — ver [`TESTING.md`](./TESTING.md) |
+| Suíte de testes não executava | faltava `vitest.config.ts` | resolvido: 276 unitários + 50 de integração — ver [`TESTING.md`](./TESTING.md) |

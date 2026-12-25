@@ -79,16 +79,18 @@ do objetivo. O aviso está no próprio arquivo (`lib/auth-guard.ts:16-20`).
 
 | Superfície | Proteção | Observação |
 | --- | --- | --- |
-| Páginas `/gerenciamento/**` | `requireAdmin()` em **cada** `page.tsx` | o layout é Client Component e **não** protege nada |
-| `/minhas-inscricoes/**` | `requireUser()` + filtro por `id_usuario` na consulta | ver §4 |
+| Páginas `/gerenciamento/**` | `requireAdminPage()` em **cada** `page.tsx` | o layout é Client Component e **não** protege nada. A variante `…Page` desvia para `/` em vez de lançar — o `throw` no render virava a tela de erro do Next |
+| `/minhas-inscricoes/**` | `requireUserPage()` + filtro por `id_usuario` na consulta | ver §4 |
 | Server Actions administrativas | `requireAdmin()` na primeira linha | ver [`API.md`](./API.md) |
 | Server Actions do jogador | `requireUser()`/`auth()` + verificação de dono | ver §4 |
 | `/api/diagnostico-fide` | **nenhuma** | rota pública de diagnóstico — ver §7 |
 | `/api/auth/[...nextauth]` | gerenciada pelo Auth.js | — |
 
 **Consequência direta para quem cria página nova:** uma `page.tsx` em
-`/gerenciamento` **nasce sem proteção**. Copie o `requireAdmin()` da página
-vizinha.
+`/gerenciamento` **nasce sem proteção**. Copie o `requireAdminPage()` da página
+vizinha (`lib/auth-page.ts`); a decisão de autorizar continua sendo
+`requireAdmin()`, o que muda é só a resposta — redirecionar em vez de estourar o
+render.
 
 ### Por que isso é necessário (documentação oficial)
 
@@ -294,9 +296,9 @@ Ao revisar uma mudança, ou antes de entregar:
 - [ ] Nenhum estado de formulário devolve senha, token ou hash?
 - [ ] Nenhum módulo com segredo perdeu o `import 'server-only'`?
 - [ ] Nenhum módulo de `lib/` ganhou `'use server'` sem necessidade?
-- [ ] Página nova em `/gerenciamento` tem `requireAdmin()`?
+- [ ] Página nova em `/gerenciamento` tem `requireAdminPage()`?
 - [ ] Rota nova fora de `/gerenciamento` que exige login foi adicionada ao
-      matcher do `proxy.ts` **e** tem `requireUser()`?
+      matcher do `proxy.ts` **e** tem `requireUserPage()`?
 - [ ] Log novo não imprime URL com query, token, e-mail completo ou dado do
       jogador?
 - [ ] `select` de Prisma não traz `password` para a UI?

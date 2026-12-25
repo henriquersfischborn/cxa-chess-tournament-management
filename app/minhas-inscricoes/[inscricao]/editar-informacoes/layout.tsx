@@ -8,7 +8,7 @@ import { titleToSlug } from '@/lib/torneio-slug'
 import { getSupabaseAdmin } from '@/lib/supabase'
 import classifyTime from '@/lib/classifyTime'
 import TournamentProvider from '@/components/TournmentProvider';
-import { requireUser } from '@/lib/auth-guard'
+import { requireUserPage } from '@/lib/auth-page'
 import db from '@/lib/db'
 import { Player } from '@/lib/types'
 
@@ -19,7 +19,9 @@ export default async function layoutEditInfoTorneio({children, params}: {childre
 
     // O uuid vem da URL: a consulta precisa exigir que a inscrição pertença ao
     // usuário logado, senão qualquer sessão lê os dados pessoais de outra pessoa.
-    const user = await requireUser()
+    // Sem sessão válida no banco, o usuário é mandado para a home em vez de a
+    // tela de erro do Next aparecer (`requireUserPage`, não `requireUser`).
+    const user = await requireUserPage()
 
     const inscriData = await db.incricao.findFirst({
         where: {

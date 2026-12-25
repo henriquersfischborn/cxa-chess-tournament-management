@@ -23,7 +23,7 @@ Não altere nenhum arquivo antes de conseguir responder a estas quatro perguntas
    [`TESTING.md`](./TESTING.md) e [`API.md`](./API.md).
 
 Se faltar informação, **leia o código**. Não invente comportamento de framework:
-este projeto usa Next.js 16.4.3, que difere do que você provavelmente aprendeu.
+este projeto usa Next.js 16.5.3, que difere do que você provavelmente aprendeu.
 Consulte `node_modules/next/dist/docs/` antes de afirmar como uma API se comporta
 (é o que o `AGENTS.md` da raiz determina).
 
@@ -106,7 +106,7 @@ estão marcadas em [`DECISIONS.md`](./DECISIONS.md) e
 
 A rede de segurança é parcial:
 
-- `npm test` executa (264 casos unitários) e `npm run test:integracao` roda 50
+- `npm test` executa (276 casos unitários) e `npm run test:integracao` roda 50
   casos contra um banco isolado — ver [`TESTING.md`](./TESTING.md). Mas nada
   cobre renderização de tela nem `proxy.ts`;
 - `npm run lint` já falha antes de você chegar (61 erros / 102 avisos);

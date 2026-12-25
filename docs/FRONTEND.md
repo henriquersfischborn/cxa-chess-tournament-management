@@ -6,8 +6,9 @@
 
 ## 1. Inventário de rotas
 
-Todas as telas usam o App Router. Não existe nenhum `loading.tsx`,
-`error.tsx`, `global-error.tsx` ou `template.tsx` no projeto. O grupo
+Todas as telas usam o App Router. Não existe `loading.tsx`, `global-error.tsx`
+nem `template.tsx` no projeto; existe `app/error.tsx` desde 24/12/2026 (§2,
+*tela de erro*). O grupo
 `app/(auth)/` **não tem layout próprio**: as telas de autenticação herdam o
 layout raiz e, portanto, exibem header e footer.
 
@@ -15,20 +16,21 @@ layout raiz e, portanto, exibem header e footer.
 | --- | --- | --- | --- |
 | `/` | [`app/page.tsx`](../app/page.tsx) | Server (async) | `headers()` (user-agent), `auth()`, `db.torneio.findMany`, Supabase Storage; conteúdo institucional estático |
 | 404 | [`app/not-found.tsx`](../app/not-found.tsx) | Server | — |
+| erro | [`app/error.tsx`](../app/error.tsx) | **Client** | — (só desenha; recebe `error` e `reset` do Next) |
 | `/cadastro` | [`app/(auth)/cadastro/page.tsx`](../app/(auth)/cadastro/page.tsx) | Server | renderiza `GoogleSignIn` + `RegisterForm` |
 | `/entrar` | [`app/(auth)/entrar/page.tsx`](../app/(auth)/entrar/page.tsx) | Server (async) | `searchParams` → `urlBack` |
 | `/esqueci-minha-senha` | [`app/(auth)/esqueci-minha-senha/page.tsx`](../app/(auth)/esqueci-minha-senha/page.tsx) | Server | o form lê `?email=` via `useSearchParams` |
 | `/redefinir-senha` | [`app/(auth)/redefinir-senha/page.tsx`](../app/(auth)/redefinir-senha/page.tsx) | Server | o form lê `?email=` e `?token=` |
 | `/minhas-inscricoes` | [`app/minhas-inscricoes/page.tsx`](../app/minhas-inscricoes/page.tsx) | Server (async) | `auth()` + `db.incricao.findMany` + Storage |
-| `/minhas-inscricoes/[inscricao]/editar-informacoes` | `.../editar-informacoes/layout.tsx` + `page.tsx` | Server + Server | `requireUser()`, inscrição por `uuid` + `id_usuario`, Supabase `getPublicUrl`, `TournamentProvider` |
+| `/minhas-inscricoes/[inscricao]/editar-informacoes` | `.../editar-informacoes/layout.tsx` + `page.tsx` | Server + Server | `requireUserPage()`, inscrição por `uuid` + `id_usuario`, Supabase `getPublicUrl`, `TournamentProvider` |
 | `/torneios-abertos` | [`app/torneios-abertos/page.tsx`](../app/torneios-abertos/page.tsx) | Server (async) | Prisma + Storage em paralelo; monta lista serializável |
 | `/torneios-abertos/[torneio]` | `.../[torneio]/layout.tsx` + `page.tsx` | Server + Server | `findUnique` por título (com categorias e divisões), 3 listagens do Storage em paralelo, `classifyTime`; `page.tsx` declara `maxDuration = 60` |
 | `/gerenciamento/*` | [`app/gerenciamento/layout.tsx`](../app/gerenciamento/layout.tsx) | **Client** | nenhum dado; sidebar + `{children}` |
-| `/gerenciamento/torneios` | [`app/gerenciamento/torneios/page.tsx`](../app/gerenciamento/torneios/page.tsx) | Server (async) | `requireAdmin()`, todos os torneios, Storage |
-| `/gerenciamento/torneios/adicionar-torneio` | `.../adicionar-torneio/page.tsx` | Server (async) | `requireAdmin()`, `getTimes()` |
-| `/gerenciamento/torneios/[torneio]/editar` | `.../[torneio]/editar/page.tsx` | Server (async) | `requireAdmin()`, torneio + divisões + e-mails + categorias |
-| `/gerenciamento/torneios/[torneio]/analisar-jogadores` | `.../analisar-jogadores/page.tsx` | Server (async) | `requireAdmin()`, Storage (pasta, regulamento, comprovantes), dados das inscrições |
-| `/gerenciamento/usuarios` | [`app/gerenciamento/usuarios/page.tsx`](../app/gerenciamento/usuarios/page.tsx) | Server (async) | `requireAdmin()`, `usuario.findMany` com `select: { email, admin }` |
+| `/gerenciamento/torneios` | [`app/gerenciamento/torneios/page.tsx`](../app/gerenciamento/torneios/page.tsx) | Server (async) | `requireAdminPage()`, todos os torneios, Storage |
+| `/gerenciamento/torneios/adicionar-torneio` | `.../adicionar-torneio/page.tsx` | Server (async) | `requireAdminPage()`, `getTimes()` |
+| `/gerenciamento/torneios/[torneio]/editar` | `.../[torneio]/editar/page.tsx` | Server (async) | `requireAdminPage()`, torneio + divisões + e-mails + categorias |
+| `/gerenciamento/torneios/[torneio]/analisar-jogadores` | `.../analisar-jogadores/page.tsx` | Server (async) | `requireAdminPage()`, Storage (pasta, regulamento, comprovantes), dados das inscrições |
+| `/gerenciamento/usuarios` | [`app/gerenciamento/usuarios/page.tsx`](../app/gerenciamento/usuarios/page.tsx) | Server (async) | `requireAdminPage()`, `usuario.findMany` com `select: { email, admin }` |
 
 Rotas de API (não são telas): `app/api/auth/[...nextauth]/route.ts` e
 `app/api/diagnostico-fide/route.ts`. Ver [`API.md`](./API.md).
@@ -51,7 +53,7 @@ Regras aplicadas, em ordem (`proxy.ts:18-60`):
 
 > **`proxy.ts` não é a fronteira de autorização.** Ele protege navegação por
 > caminho, mas Server Actions são endpoints POST públicos. Toda página
-> administrativa chama `requireAdmin()` por conta própria — ver
+> administrativa chama `requireAdminPage()` por conta própria — ver
 > [`SECURITY.md`](./SECURITY.md#2-a-fronteira-de-autorização).
 
 ## 2. Hierarquia de componentes
@@ -106,13 +108,32 @@ servidor.
 
 [`app/gerenciamento/layout.tsx`](../app/gerenciamento/layout.tsx) é um **Client
 Component** (precisa do estado `open` do menu mobile) e **não faz nenhuma
-checagem de acesso**. Cada página abaixo dele chama `requireAdmin()` por conta
-própria. Se você criar uma página nova em `/gerenciamento`, ela nasce
-**desprotegida** — copie o `requireAdmin()` da página vizinha.
+checagem de acesso**. Cada página abaixo dele chama `requireAdminPage()` por
+conta própria. Se você criar uma página nova em `/gerenciamento`, ela nasce
+**desprotegida** — copie o `requireAdminPage()` da página vizinha.
 
 O menu lateral ([`app/gerenciamento/menu.tsx`](../app/gerenciamento/menu.tsx))
 tem só duas entradas ativas: *Torneios* e *Usuários*. *Tempos* e *Histórico de
 eventos* estão comentados (L15-17, L21-23) e as rotas não existem.
+
+### Tela de erro
+
+[`app/error.tsx`](../app/error.tsx) é o único *error boundary* do projeto. Ele
+cobre exceções de qualquer Server Component **abaixo do layout raiz** — banco
+fora do ar, variável de ambiente ausente, guarda de autorização. Sem ele, o Next
+mostra a tela de erro padrão (em inglês, sem header/footer e sem caminho de
+volta): foi o que apareceu em `/gerenciamento/torneios` em 24/12/2026, quando a
+conta perdeu `admin` e a guarda estourou no render (ver
+[`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md#11-ninguém-consegue-entrar-no-gerenciamento)).
+
+Ele é **Client Component** (o Next exige, para receber `reset()`) e reaproveita
+o CSS de `app/not-found-page.css`, então a moldura é a mesma do 404. Duas
+saídas: *Tentar de novo* (`reset`) e *Voltar para a página inicial* (link
+comum, que força recarga completa — o roteador do cliente pode estar em estado
+quebrado justamente quando o boundary aparece).
+
+Duas lacunas conhecidas: erro no **layout raiz** não passa por aqui (precisaria
+de `global-error.tsx`) e não há `loading.tsx` em nenhum segmento.
 
 ### `TournamentContext`
 
@@ -352,10 +373,12 @@ Registradas para não serem reintroduzidas; não é necessário corrigi-las agor
 
 1. Crie a pasta com `page.tsx`, `unique.css` e `responsive.css` (par com
    `@media (max-width: 768px)`).
-2. Se estiver em `/gerenciamento`, **comece a página com `requireAdmin()`**
-   (`lib/auth-guard.ts`) — o layout não protege.
+2. Se estiver em `/gerenciamento`, **comece a página com
+   `requireAdminPage()`** (`lib/auth-page.ts`) — o layout não protege. Não use
+   `requireAdmin()` direto em página: ele lança, e a exceção no render vira a
+   tela de erro padrão do Next.
 3. Se estiver fora de `/gerenciamento` e exigir login, comece com
-   `requireUser()`, e **adicione o caminho no matcher do `proxy.ts`** se a
+   `requireUserPage()`, e **adicione o caminho no matcher do `proxy.ts`** se a
    navegação também precisar ser bloqueada.
 4. Server Component por padrão. Declare `'use client'` só se precisar de estado
    ou evento; nesse caso, deixe a busca de dados no `page.tsx` e passe props.

@@ -256,7 +256,7 @@ o padrão observado.
 | --- | --- | --- |
 | TypeScript | `npx tsc --noEmit` | **passa limpo** |
 | ESLint | `npm run lint` | **falha**: 61 erros e 102 avisos (ver abaixo) |
-| Testes | `npm test` | **passa**: 264 casos em 23 arquivos (integração: `npm run test:integracao`) |
+| Testes | `npm test` | **passa**: 276 casos em 25 arquivos (integração: `npm run test:integracao`) |
 
 Distribuição dos erros de lint, por arquivo (dez/2026):
 

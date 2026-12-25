@@ -18,7 +18,7 @@
 | E-mail não chega | [§8](#8-e-mail-não-chega) |
 | Comprovante não aparece / não sobe | [§9](#9-comprovante-não-sobe-ou-não-aparece) |
 | Inscrição aceita jogador duplicado | [§10](#10-inscrição-duplicada-passa) |
-| Admin perdeu o acesso ao painel | [§11](#11-ninguém-consegue-entrar-no-gerenciamento) |
+| Admin perdeu o acesso ao painel (redireciona ou mostra erro) | [§11](#11-ninguém-consegue-entrar-no-gerenciamento) |
 | Build da Vercel falha | [§12](#12-build-falha-na-vercel) |
 | Login só falha no build de produção ("Erro desconhecido") | [§13](#13-login-cai-em-erro-desconhecido-em-build-de-produção) |
 
@@ -158,7 +158,7 @@ arquivo, `Error: Cannot find package '@/lib/…'`.
 **Solução.** Já está no repositório: `vitest.config.ts` registra
 `resolve.alias['@']` → raiz e `resolve.alias['server-only']` → o stub (o pacote
 real lança fora da condição `react-server`, e é isso que o stub substitui).
-`npm test` hoje roda 264 casos e passa. Se voltar a falhar assim, alguém
+`npm test` hoje roda 276 casos e passa. Se voltar a falhar assim, alguém
 removeu a configuração — ver [`TESTING.md`](./TESTING.md).
 
 **Sintoma B.** `npx vitest run tests/integration/system.test.ts` diz
@@ -290,18 +290,41 @@ definitiva exigiria um índice único no banco — ver
 
 ## 11. Ninguém consegue entrar no gerenciamento
 
-**Sintoma.** `/gerenciamento` redireciona para `/` mesmo com o usuário logado.
+**Sintoma A.** `/gerenciamento` redireciona para `/` mesmo com o usuário logado.
+
+**Sintoma B (24/12/2026).** As telas do painel — `/gerenciamento/torneios` e
+todas as outras — mostram a **tela de erro padrão do Next/Vercel** ("Application
+error: a server-side exception has occurred"), em inglês, e não o 404
+personalizado do site. O log da função na Vercel mostra `UnauthorizedError`.
 
 **Causas:**
 
 1. A conta não tem `usuario.admin = true`. O `proxy.ts` checa
-   `token.user.admin` **e** cada página chama `requireAdmin()`, que reconfere o
+   `token.user.admin` **e** cada página chama a guarda, que reconfere o
    **banco** (`lib/auth-guard.ts:102-114`). Um admin rebaixado perde o acesso na
    hora.
 2. O último administrador foi rebaixado. `changeFunction.ts` **recusa** esse
    rebaixamento ("Este é o último administrador"), mas a checagem não é atômica:
    dois admins se rebaixando ao mesmo tempo podem zerar os admins
    ([`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md#k9-a-proteção-do-último-administrador-não-é-atômica)).
+   Um `update` feito à mão no Supabase (ou a recriação do banco) também zera,
+   sem passar pela proteção.
+
+**Por que os dois sintomas dependem do mesmo estado.** O `proxy.ts` olha o JWT,
+que fica **congelado por até 30 dias**. Sessão emitida quando a conta era admin
++ banco já sem `admin` = proxy libera e a página recusa. Sessão nova, com
+`admin` falso no token, = proxy barra e redireciona (sintoma A). Por isso a
+mesma causa aparece de duas formas.
+
+**Como confirmar em 10 segundos.**
+
+```sql
+select count(*) filter (where admin) as admins,
+       count(*)                       as contas
+from public.usuario;
+```
+
+`admins = 0` fecha o diagnóstico.
 
 **Solução.** Promova a conta direto no banco:
 
@@ -309,8 +332,15 @@ definitiva exigiria um índice único no banco — ver
 update public.usuario set admin = true where lower(email) = '<email>';
 ```
 
-(ou use `scripts/reset-data.js`, que reconfirma o usuário mantido como admin,
-mas ele **apaga todo o resto** — não é a ferramenta certa para este caso.)
+Depois **saia e entre de novo** (o JWT antigo continua dizendo `admin: false`,
+e é o token que o `proxy.ts` lê). Ou use `scripts/reset-data.js`, que reconfirma
+o usuário mantido como admin, mas ele **apaga todo o resto** — não é a
+ferramenta certa para este caso.
+
+**O que já está protegido no código.** Desde 24/12/2026 existe `app/error.tsx`,
+então o sintoma B deixa de ser a tela do Next: aparece a tela de erro do sistema,
+com caminho de volta. E as guardas de página (`lib/auth-page.ts`) desviam para
+`/` em vez de lançar, o que faz o sintoma B se comportar como o A.
 
 ---
 

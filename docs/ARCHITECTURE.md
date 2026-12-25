@@ -83,20 +83,20 @@ Versões reais em [`package.json`](../package.json).
 
 | Dependência | Versão | Papel | Observações |
 | --- | --- | --- | --- |
-| `next` | 16.4.3 | framework full-stack | ver §9 — **não é o Next que você conhece** |
+| `next` | 16.5.3 | framework full-stack | ver §9 — **não é o Next que você conhece** |
 | `react` / `react-dom` | 19.3.x | UI | Server Components + `useActionState` |
-| `typescript` | 5.9.x | tipagem | `strict: true`; `tsc --noEmit` passa limpo |
+| `typescript` | 6.0.x | tipagem | `strict: true`; `tsc --noEmit` passa limpo |
 | `prisma` / `@prisma/client` | 7.10.x | ORM | gerador `prisma-client`, saída em `generated/prisma` |
 | `@prisma/adapter-pg` + `pg` | 7.10.x / 8.23.x | driver | conexão via `DATABASE_URL` |
 | `next-auth` | 5.0.0-beta.32 | autenticação | Auth.js v5, com `Google` + `Credentials` |
 | `argon2` | 0.45.x | hash de senha | `argon2.hash` / `argon2.verify` |
-| `@supabase/supabase-js` | 2.118.x | Storage | client privilegiado (`service_role`) só no servidor |
+| `@supabase/supabase-js` | 2.121.x | Storage | client privilegiado (`service_role`) só no servidor |
 | `cheerio` | 1.2.x | scraping | lê HTML da FIDE e da CBX |
 | `i18n-iso-countries` | 7.14.x | normalização de federação | converte `BR`↔`BRA` |
-| `resend` + `@react-email/components` | 6.35.x / 1.0.x | e-mail transacional | templates em `app/api/email-elements` |
+| `resend` + `@react-email/components` | 6.51.x / 1.0.x | e-mail transacional | templates em `app/api/email-elements` |
 | `tailwindcss` + `@tailwindcss/postcss` | 4.3.x | CSS | **quase não usado** — ver [`FRONTEND.md`](./FRONTEND.md#4-estilos) |
 | `imask` | 7.6.x | máscara de input | **não importado em lugar nenhum** |
-| `vitest` | 5.0.x | testes | 264 testes unitários + 50 de integração — ver [`TESTING.md`](./TESTING.md) |
+| `vitest` | 5.1.x | testes | 276 testes unitários + 50 de integração — ver [`TESTING.md`](./TESTING.md) |
 | `server-only` | 0.0.1 | marcador | usado em `lib/db.ts`, `lib/user.ts`, `lib/supabase.ts`, `lib/auth-guard.ts` |
 
 ## 4. Fluxo de dados: leitura
@@ -224,7 +224,7 @@ refeita em segundo plano (`submit-inscription.ts:365-411`).
 
 ## 9. Next.js 16: o que é diferente
 
-O projeto usa **Next.js 16.4.3**, com mudanças em relação ao que a maioria dos
+O projeto usa **Next.js 16.5.3**, com mudanças em relação ao que a maioria dos
 modelos aprendeu. Confirme antes de escrever código, nos documentos locais em
 `node_modules/next/dist/docs/` (o próprio `AGENTS.md` da raiz manda fazer isso).
 

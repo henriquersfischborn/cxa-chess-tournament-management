@@ -32,7 +32,7 @@
 `tests/stubs/server-only.ts` não estava aliado a nada.
 
 **Estado atual.** `vitest.config.ts` existe (alias `@` + stub de `server-only` +
-`tests/setup/vitest-env.ts`) e `npm test` roda **264 testes em 23 arquivos,
+`tests/setup/vitest-env.ts`) e `npm test` roda **276 testes em 25 arquivos,
 todos passando**. A camada de integração (`tests/integration/system.test.ts`,
 50 casos) roda contra um schema Postgres isolado. Detalhes e comandos em
 [`TESTING.md`](./TESTING.md).
@@ -230,17 +230,30 @@ bancários do jogador. Não há autenticação na leitura do arquivo: a única
 bucket privado. É mudança de arquitetura de Storage — autorização humana. Ver
 [`SECURITY.md`](./SECURITY.md).
 
-### K11. Nenhuma página tem tratamento de erro
+### K11. Nenhuma página tinha tratamento de erro — **resolvido em 24/12/2026**
 
-**Evidência.** Não existe `error.tsx`, `global-error.tsx` nem `loading.tsx` em
-nenhum segmento de rota.
+**Evidência (antes).** Não existia `error.tsx`, `global-error.tsx` nem
+`loading.tsx` em nenhum segmento de rota.
 
-**Impacto.** Uma exceção em Server Component (ex.: K7, banco fora do ar, variável
-de ambiente ausente) mostra a tela padrão do Next, sem identidade visual e sem
-caminho de volta. Não há indicador de carregamento nessas transições.
+**Como se manifestou.** Uma exceção em Server Component (K7, banco fora do ar,
+variável de ambiente ausente, guarda de autorização) mostrava a tela padrão do
+Next, sem identidade visual e sem caminho de volta. Foi o que apareceu em
+`/gerenciamento/torneios` quando a conta perdeu a coluna `admin`: a guarda
+lançou `UnauthorizedError` no render e o painel inteiro virou uma página de erro
+em inglês (ver
+[TROUBLESHOOTING §11](./TROUBLESHOOTING.md#11-ninguém-consegue-entrar-no-gerenciamento)).
 
-**Encaminhamento.** Adicionar `app/error.tsx` (e, se útil, `app/loading.tsx`),
-seguindo o padrão visual de `app/not-found.tsx`.
+**O que foi feito.**
+
+1. [`app/error.tsx`](../app/error.tsx) — a tela de erro do sistema, no mesmo
+   visual do 404, com *tentar de novo* (`reset`) e *voltar para a home*.
+2. [`lib/auth-page.ts`](../lib/auth-page.ts) — `requireAdminPage()` e
+   `requireUserPage()`: as guardas de página desviam para `/` em vez de deixar a
+   exceção subir. O `auth-guard.ts` continua lançando, que é o contrato das
+   Server Actions (B3).
+
+**O que continua aberto.** `global-error.tsx` (erro no layout raiz) e
+`loading.tsx` em todos os segmentos.
 
 ---
 

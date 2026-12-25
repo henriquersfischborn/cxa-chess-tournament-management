@@ -69,12 +69,18 @@ import Tournments from '@/app/gerenciamento/torneios/page'
 import EditTournment from '@/app/gerenciamento/torneios/[torneio]/editar/page'
 import AddTournment from '@/app/gerenciamento/torneios/adicionar-torneio/page'
 import Players from '@/app/gerenciamento/torneios/[torneio]/analisar-jogadores/page'
-import { UnauthorizedError } from '@/lib/auth-guard'
 
 const admin = { id: 1, email: 'admin@exemplo.com', admin: true, socio: true }
 const comum = { id: 7, email: 'jogador@exemplo.com', admin: false, socio: false }
 
 const params = { params: Promise.resolve({ torneio: 'torneio-teste' }) }
+
+const paginas = [
+    ['/gerenciamento/torneios', () => Tournments()],
+    ['/gerenciamento/torneios/[torneio]/editar', () => EditTournment(params)],
+    ['/gerenciamento/torneios/adicionar-torneio', () => AddTournment()],
+    ['/gerenciamento/torneios/[torneio]/analisar-jogadores', () => Players(params)]
+] as const
 
 beforeEach(() => {
     authMock.mockReset()
@@ -106,19 +112,46 @@ function nadaFoiConsultado() {
     expect(storageListMock).not.toHaveBeenCalled()
 }
 
+/**
+ * Destino do `redirect()` do Next, lido do mesmo jeito que ele lê: o digest é
+ * `NEXT_REDIRECT;tipo;destino;status;`.
+ *
+ * Serve para provar, sem servidor, que a página **desviou** o usuário em vez de
+ * deixar a exceção subir. Antes de `lib/auth-page.ts` existir, o
+ * `UnauthorizedError` estourava no render e o Next mostrava a tela de erro dele
+ * — foi o defeito relatado em `/gerenciamento/torneios` (o banco estava sem
+ * nenhum administrador, o JWT ainda dizia `admin: true` e a página quebrava).
+ */
+function destinoDoDesvio(error: unknown): string | null {
+    const digest = (error as { digest?: string } | null)?.digest
+
+    if (typeof digest !== 'string' || !digest.startsWith('NEXT_REDIRECT;')) {
+        return null
+    }
+
+    return digest.split(';').slice(2, -2).join(';')
+}
+
+/** Executa a página e devolve o erro que ela lançou. */
+async function erroDaLinha(executar: () => Promise<unknown>): Promise<unknown> {
+    try {
+        await executar()
+    } catch (error) {
+        return error
+    }
+
+    throw new Error('a página devolveu conteúdo para quem não tem permissão')
+}
+
 describe('páginas administrativas — sem sessão', () => {
     beforeEach(() => {
         authMock.mockResolvedValue(null)
     })
 
-    it.each([
-        ['/gerenciamento/torneios', () => Tournments()],
-        ['/gerenciamento/torneios/[torneio]/editar', () => EditTournment(params)],
-        ['/gerenciamento/torneios/adicionar-torneio', () => AddTournment()],
-        ['/gerenciamento/torneios/[torneio]/analisar-jogadores', () => Players(params)]
-    ])('%s recusa antes de consultar', async (_rota, executar) => {
-        await expect(executar()).rejects.toBeInstanceOf(UnauthorizedError)
-        await expect(executar()).rejects.toMatchObject({ reason: 'unauthenticated' })
+    it.each(paginas)('%s desvia para a home antes de consultar', async (_rota, executar) => {
+        const erro = await erroDaLinha(executar)
+
+        expect(destinoDoDesvio(erro)).toBe('/')
         nadaFoiConsultado()
     })
 })
@@ -129,31 +162,26 @@ describe('páginas administrativas — usuário comum', () => {
         findUserByEmailMock.mockResolvedValue(comum)
     })
 
-    it.each([
-        ['/gerenciamento/torneios', () => Tournments()],
-        ['/gerenciamento/torneios/[torneio]/editar', () => EditTournment(params)],
-        ['/gerenciamento/torneios/adicionar-torneio', () => AddTournment()],
-        ['/gerenciamento/torneios/[torneio]/analisar-jogadores', () => Players(params)]
-    ])('%s recusa antes de consultar', async (_rota, executar) => {
-        await expect(executar()).rejects.toMatchObject({ reason: 'forbidden' })
+    it.each(paginas)('%s desvia para a home antes de consultar', async (_rota, executar) => {
+        const erro = await erroDaLinha(executar)
+
+        expect(destinoDoDesvio(erro)).toBe('/')
         nadaFoiConsultado()
     })
 })
 
 describe('páginas administrativas — administrador revogado no banco', () => {
     beforeEach(() => {
-        // O JWT ainda diz que é admin; o banco já não diz.
+        // O JWT ainda diz que é admin; o banco já não diz. É o estado que
+        // derrubava o painel inteiro com a tela de erro do Next.
         authMock.mockResolvedValue({ user: { email: comum.email, admin: true } })
         findUserByEmailMock.mockResolvedValue({ ...comum, admin: false })
     })
 
-    it.each([
-        ['/gerenciamento/torneios', () => Tournments()],
-        ['/gerenciamento/torneios/[torneio]/editar', () => EditTournment(params)],
-        ['/gerenciamento/torneios/adicionar-torneio', () => AddTournment()],
-        ['/gerenciamento/torneios/[torneio]/analisar-jogadores', () => Players(params)]
-    ])('%s recusa antes de consultar', async (_rota, executar) => {
-        await expect(executar()).rejects.toMatchObject({ reason: 'forbidden' })
+    it.each(paginas)('%s desvia para a home antes de consultar', async (_rota, executar) => {
+        const erro = await erroDaLinha(executar)
+
+        expect(destinoDoDesvio(erro)).toBe('/')
         nadaFoiConsultado()
     })
 })

@@ -73,6 +73,13 @@ já foi protegida no render, e uma chamada anônima deve falhar de forma visíve
 As actions de formulário (criar/editar torneio) convertem, porque precisam
 devolver um `FormState` que a tela sabe exibir.
 
+Em **página** (Server Component) o contrato é outro: não existe quem capture o
+erro, então as guardas de página vêm de `lib/auth-page.ts` —
+`requireAdminPage()` e `requireUserPage()` chamam `requireAdmin()`/
+`requireUser()` e desviam para `/` quando o erro é `UnauthorizedError`. Sem isso
+o `throw` virava a tela de erro padrão do Next (ver
+[`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md#11-ninguém-consegue-entrar-no-gerenciamento)).
+
 ## 3. Validação
 
 ### Camadas

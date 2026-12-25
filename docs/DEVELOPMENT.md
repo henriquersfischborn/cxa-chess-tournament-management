@@ -130,7 +130,7 @@ npm run dev      # next dev  (Turbopack)
 npm run build    # next build
 npm run start    # next start (produção, após build) — login exige AUTH_TRUST_HOST, ver K33
 npm run lint     # eslint .   → FALHA hoje: 61 erros / 102 avisos
-npm test         # vitest run → 264 testes unitários, todos passam
+npm test         # vitest run → 276 testes unitários, todos passam
 npm run test:integracao   # 50 testes contra o schema Postgres isolado
 npm run email    # react-email dev --dir app/api/email-elements
 ```
@@ -152,7 +152,7 @@ node scripts/test-schema.mjs status  # linhas por tabela no schema de teste
 | --- | --- |
 | `npx tsc --noEmit` | ✅ passa, sem saída |
 | `npm run build` | ✅ compila; 17 rotas, todas dinâmicas |
-| `npm test` | ✅ 23 arquivos, 264 testes |
+| `npm test` | ✅ 25 arquivos, 276 testes |
 | `npm run test:integracao` | ✅ 24 arquivos, 314 testes (com o schema criado) |
 | `npm run lint` | ❌ 61 erros, 102 avisos — distribuição em [`CONVENTIONS.md`](./CONVENTIONS.md#11-qualidade-automática) |
 

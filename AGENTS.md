@@ -21,7 +21,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 # CXA — instruções para agentes de IA
 
 Sistema de gerenciamento de inscrições em torneios de xadrez do Clube de Xadrez
-de Araranguá. Next.js 16.4.3 (App Router) · React 19 · TypeScript · Prisma 7 ·
+de Araranguá. Next.js 16.5.3 (App Router) · React 19 · TypeScript · Prisma 7 ·
 PostgreSQL/Supabase · Auth.js v5 · Resend.
 
 **A documentação completa está em [`docs/`](./docs/README.md).** Este arquivo é
@@ -34,7 +34,7 @@ o ponto de entrada: diz o que ler conforme a tarefa. Não duplique conteúdo del
 ## 1. Antes de tocar em qualquer arquivo
 
 1. **Leia o documento da área** (tabela da §3).
-2. **Não invente comportamento de framework.** O Next.js aqui é 16.4.3:
+2. **Não invente comportamento de framework.** O Next.js aqui é 16.5.3:
    `middleware.ts` virou **`proxy.ts`**, `params` é uma `Promise`, e há outras
    diferenças. Consulte `node_modules/next/dist/docs/` antes de afirmar como uma
    API funciona. Resumo do que muda:
@@ -45,7 +45,9 @@ o ponto de entrada: diz o que ler conforme a tarefa. Não duplique conteúdo del
    Corrigir em um lugar só é o erro mais comum. Lista:
    [`docs/KNOWN_ISSUES.md`](./docs/KNOWN_ISSUES.md#k25-cópias-quase-literais-de-arquivos).
 4. **Autorização:** toda página/ação sensível precisa de `requireUser()` ou
-   `requireAdmin()` de `lib/auth-guard.ts`. O layout de `/gerenciamento` **não
+   `requireAdmin()` de `lib/auth-guard.ts` — em **página**, use os equivalentes
+   de `lib/auth-page.ts` (`requireAdminPage()`/`requireUserPage()`), que desviam
+   para `/` em vez de lançar. O layout de `/gerenciamento` **não
    protege** as páginas filhas. Ver
    [`docs/SECURITY.md`](./docs/SECURITY.md#2-a-fronteira-de-autorização).
 
@@ -53,7 +55,7 @@ o ponto de entrada: diz o que ler conforme a tarefa. Não duplique conteúdo del
 
 | Regra | Por quê |
 | --- | --- |
-| Página nova em `/gerenciamento` **começa** com `await requireAdmin()` | o layout é Client Component e não checa nada |
+| Página nova em `/gerenciamento` **começa** com `await requireAdminPage()` | o layout é Client Component e não checa nada; `requireAdmin()` direto estoura a tela de erro do Next |
 | Server Action público = endpoint público. Autorize na primeira linha | `'use server'` expõe cada export |
 | `import 'server-only'` em tudo que toca `db`, `service_role` ou segredo | o build falha se um Client Component importar |
 | **Nunca** `'use server'` em módulo de `lib/` | transformaria funções internas em endpoints |

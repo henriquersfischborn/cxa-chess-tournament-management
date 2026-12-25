@@ -1,6 +1,6 @@
 import db from "@/lib/db";
 import UsersTable from "./usersTable";
-import { requireAdmin } from "@/lib/auth-guard";
+import { requireAdminPage } from "@/lib/auth-page";
 
 export default async function Users() {
     // A guarda relê o banco a cada requisição, então quem decide o acesso é a
@@ -8,7 +8,10 @@ export default async function Users() {
     // O `proxy.ts` só consegue olhar o token, por isso a checagem de verdade
     // precisa acontecer aqui: um administrador rebaixado ainda teria um token
     // válido dizendo que é admin.
-    const admin = await requireAdmin()
+    //
+    // `requireAdminPage` manda quem não tem permissão para a home, em vez de
+    // derrubar o render com a tela de erro do Next.
+    const admin = await requireAdminPage()
 
     const usuarios = await db.usuario.findMany({
         where: {

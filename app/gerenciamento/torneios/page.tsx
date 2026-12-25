@@ -1,7 +1,7 @@
 import './unique.css'
 import './responsive.css'
 import { getSupabaseAdmin } from '@/lib/supabase'
-import { requireAdmin } from '@/lib/auth-guard'
+import { requireAdminPage } from '@/lib/auth-page'
 import db from '@/lib/db'
 import Form from 'next/form'
 import { deleteTournment } from './[torneio]/deletar-jogadores/action'
@@ -30,7 +30,11 @@ export default async function Tournments() {
     // Rota administrativa: o `proxy.ts` só enxerga a flag `admin` do JWT, que
     // fica congelada por até 30 dias. A checagem que vale é esta, que relê o
     // banco. Precisa vir antes de qualquer consulta.
-    await requireAdmin()
+    //
+    // `requireAdminPage` (e não `requireAdmin`): sem permissão o usuário vai
+    // para a home, em vez de a exceção derrubar o render e mostrar a tela de
+    // erro do Next.
+    await requireAdminPage()
 
     const tournments = await db.torneio.findMany(
         {

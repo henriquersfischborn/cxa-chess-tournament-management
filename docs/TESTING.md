@@ -1,7 +1,7 @@
 # Testes
 
-> Estado atual: **a suíte executa e está verde.** Duas camadas: 264 testes
-> unitários (23 arquivos, sem banco) e 52 testes de integração (1 arquivo, contra
+> Estado atual: **a suíte executa e está verde.** Duas camadas: 276 testes
+> unitários (25 arquivos, sem banco) e 52 testes de integração (1 arquivo, contra
 > um Postgres isolado). Este documento explica como rodar, o que está coberto e
 > quais convenções seguir ao escrever um teste novo.
 
@@ -9,8 +9,8 @@
 
 | Camada | Comando | Resultado |
 | --- | --- | --- |
-| Unitária | `npm test` | **23 arquivos, 264 testes, todos passam** |
-| Integração | `npm run test:integracao` | **24 arquivos, 316 testes** (264 + 52) |
+| Unitária | `npm test` | **25 arquivos, 276 testes, todos passam** |
+| Integração | `npm run test:integracao` | **25 arquivos, 328 testes** (276 + 52) |
 
 `npm test` **exclui** `tests/integration/**`. Não é detalhe de organização: a
 suíte de integração apaga o banco antes de cada teste, e sem um schema isolado
@@ -34,7 +34,7 @@ de integração recusa rodar sem a variável.
 
 ## 2. Inventário da suíte unitária
 
-23 arquivos, 264 casos. O alvo de cada um:
+25 arquivos, 276 casos. O alvo de cada um:
 
 | Arquivo | Unidade sob teste | Casos |
 | --- | --- | --- |
@@ -53,6 +53,8 @@ de integração recusa rodar sem a variável.
 | [`deletar-inscricao.test.ts`](../tests/deletar-inscricao.test.ts) | `client/deleteInscricao.ts` | 7 |
 | [`editar-inscricao-duplicada.test.ts`](../tests/editar-inscricao-duplicada.test.ts) | `editar-informacoes/form/action.ts` | 7 |
 | [`auth-guard.test.ts`](../tests/auth-guard.test.ts) | `lib/auth-guard.ts` | 6 |
+| [`auth-page.test.ts`](../tests/auth-page.test.ts) | `lib/auth-page.ts` (desvio para `/` em vez de lançar) | 8 |
+| [`error-page.test.ts`](../tests/error-page.test.ts) | `app/error.tsx` (tela de erro do sistema) | 4 |
 | [`change-function.test.ts`](../tests/change-function.test.ts) | `usuarios/changeFunction.ts` | 6 |
 | [`torneio-slug.test.ts`](../tests/torneio-slug.test.ts) | `lib/torneio-slug.ts` | 6 |
 | [`users-page.test.ts`](../tests/users-page.test.ts) | `gerenciamento/usuarios/page.tsx` | 6 |
@@ -60,9 +62,29 @@ de integração recusa rodar sem a variável.
 | [`confirmacao-fide-cbx.test.ts`](../tests/confirmacao-fide-cbx.test.ts) | `form/confirmacao-cbx.ts` | 4 |
 | [`editar-torneio-action.test.ts`](../tests/editar-torneio-action.test.ts) | `editar/form/action.ts` | 3 |
 | [`rate-limit.test.ts`](../tests/rate-limit.test.ts) | `lib/rate-limit.ts` | 3 |
-| [`admin-pages-guard.test.ts`](../tests/admin-pages-guard.test.ts) | páginas administrativas (guardas) | 2 |
+| [`admin-pages-guard.test.ts`](../tests/admin-pages-guard.test.ts) | as quatro páginas administrativas de torneio (guarda + desvio) | 14 |
 
-### 2.1 Suíte de integração
+### 2.1 A regressão de 24/12/2026
+
+O painel inteiro respondia com a **tela de erro padrão do Next** (não o 404 do
+site) quando a conta logada tinha `usuario.admin = false` no banco e o JWT ainda
+dizia `admin: true`. Causa e diagnóstico em
+[`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md#11-ninguém-consegue-entrar-no-gerenciamento).
+
+O que os testes passaram a fixar:
+
+| Garantia | Onde |
+| --- | --- |
+| Página administrativa **desvia para `/`** (em vez de lançar) sem sessão, com usuário comum e com admin revogado no banco | `admin-pages-guard.test.ts`, `users-page.test.ts` |
+| O desvio acontece **antes** de qualquer consulta ao banco ou ao Storage | `admin-pages-guard.test.ts` (`nadaFoiConsultado()`) |
+| Erro que **não** é de autorização continua subindo (não virou redirect silencioso) | `auth-page.test.ts` |
+| Existe uma tela de erro do sistema, com "tentar de novo" e volta para a home, e ela não vaza a mensagem técnica | `error-page.test.ts` |
+
+A asserção do desvio lê o `digest` do erro que o `redirect()` do Next lança
+(`NEXT_REDIRECT;tipo;destino;status;`), do mesmo jeito que o próprio Next lê —
+não é preciso servidor nem navegador para provar o redirecionamento.
+
+### 2.2 Suíte de integração
 
 [`tests/integration/system.test.ts`](../tests/integration/system.test.ts) — 52
 casos. Roda as **Server Actions reais** contra um Postgres real, com o schema do
@@ -294,7 +316,7 @@ A suíte executa, mas ela não cobre tudo (ver §5). O roteiro mínimo antes de
 fechar uma alteração:
 
 1. `npx tsc --noEmit` — pega erro de tipo que os testes não pegam;
-2. `npm test` — 264 casos unitários, segundos de execução;
+2. `npm test` — 276 casos unitários, segundos de execução;
 3. `npm run test:integracao` — quando você mexeu em action, regra de negócio ou
    schema. Exige o schema criado e conexão com o banco;
 4. `npx eslint <arquivo>` **só nos arquivos tocados** — `npm run lint` já falha

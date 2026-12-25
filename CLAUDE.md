@@ -5,7 +5,7 @@ todos os agentes é [`AGENTS.md`](./AGENTS.md)** — leia-o primeiro; este arqui
 só acrescenta o que é específico do Claude Code.
 
 Contexto do projeto: sistema **CXA**, gerenciamento de inscrições em torneios de
-xadrez do Clube de Xadrez de Araranguá. Next.js 16.4.3 (App Router), React 19,
+xadrez do Clube de Xadrez de Araranguá. Next.js 16.5.3 (App Router), React 19,
 TypeScript, Prisma 7, PostgreSQL/Supabase, Auth.js v5, Resend.
 
 ## 1. Leitura obrigatória por tarefa
@@ -84,7 +84,9 @@ no histórico do git.
 Repetidas de propósito, porque são as que mais causam regressão:
 
 1. **Página nova em `/gerenciamento` nasce sem autorização.** Copie
-   `await requireAdmin()` da página vizinha.
+   `await requireAdminPage()` (`lib/auth-page.ts`) da página vizinha. Não use
+   `requireAdmin()` direto em página: ele **lança**, e a exceção no render vira
+   a tela de erro padrão do Next.
 2. **Toda Server Action é endpoint POST público.** Autorize na primeira linha e
    não devolva dado de outro usuário.
 3. **Há duplicatas.** Antes de corrigir, procure a segunda cópia

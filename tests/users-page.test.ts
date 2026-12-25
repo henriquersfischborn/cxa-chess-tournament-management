@@ -36,10 +36,33 @@ vi.mock('@/app/gerenciamento/usuarios/usersTable', () => ({
 }))
 
 import Users from '@/app/gerenciamento/usuarios/page'
-import { UnauthorizedError } from '@/lib/auth-guard'
 
 const admin = { id: 1, email: 'admin@exemplo.com', admin: true, socio: true }
 const comum = { id: 7, email: 'jogador@exemplo.com', admin: false, socio: false }
+
+/**
+ * Destino do `redirect()` do Next, lido do mesmo jeito que ele lê: o digest é
+ * `NEXT_REDIRECT;tipo;destino;status;`. Ver `admin-pages-guard.test.ts`.
+ */
+function destinoDoDesvio(error: unknown): string | null {
+    const digest = (error as { digest?: string } | null)?.digest
+
+    if (typeof digest !== 'string' || !digest.startsWith('NEXT_REDIRECT;')) {
+        return null
+    }
+
+    return digest.split(';').slice(2, -2).join(';')
+}
+
+async function erroDaLinha(executar: () => Promise<unknown>): Promise<unknown> {
+    try {
+        await executar()
+    } catch (error) {
+        return error
+    }
+
+    throw new Error('a página devolveu conteúdo para quem não tem permissão')
+}
 
 /**
  * Reproduz o que o `select` do Prisma faz: devolve só as colunas pedidas.
@@ -67,11 +90,10 @@ beforeEach(() => {
 })
 
 describe('página de usuários — autorização', () => {
-    it('sem sessão, recusa e não consulta o banco', async () => {
+    it('sem sessão, desvia para a home e não consulta o banco', async () => {
         authMock.mockResolvedValue(null)
 
-        await expect(Users()).rejects.toBeInstanceOf(UnauthorizedError)
-        await expect(Users()).rejects.toMatchObject({ reason: 'unauthenticated' })
+        expect(destinoDoDesvio(await erroDaLinha(() => Users()))).toBe('/')
         expect(findManyMock).not.toHaveBeenCalled()
     })
 
@@ -79,17 +101,19 @@ describe('página de usuários — autorização', () => {
         authMock.mockResolvedValue({ user: { email: comum.email } })
         findUserByEmailMock.mockResolvedValue(comum)
 
-        await expect(Users()).rejects.toMatchObject({ reason: 'forbidden' })
+        expect(destinoDoDesvio(await erroDaLinha(() => Users()))).toBe('/')
         expect(findManyMock).not.toHaveBeenCalled()
     })
 
     it('administrador revogado no banco não acessa os dados, mesmo com o token dizendo que é admin', async () => {
         // É a situação real de um rebaixamento: o JWT continua válido por até 30
-        // dias com `admin: true`, mas o banco já diz o contrário.
+        // dias com `admin: true`, mas o banco já diz o contrário. Antes de
+        // `requireAdminPage` este era o caso que mostrava a tela de erro do Next
+        // em vez de qualquer tela do sistema.
         authMock.mockResolvedValue({ user: { email: comum.email, admin: true } })
         findUserByEmailMock.mockResolvedValue({ ...comum, admin: false })
 
-        await expect(Users()).rejects.toMatchObject({ reason: 'forbidden' })
+        expect(destinoDoDesvio(await erroDaLinha(() => Users()))).toBe('/')
         expect(findManyMock).not.toHaveBeenCalled()
     })
 })

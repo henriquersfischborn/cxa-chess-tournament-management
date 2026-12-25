@@ -37,7 +37,7 @@ no `.gitignore`.
 
 ### Observação sobre Next.js 16
 
-O projeto é Next.js **16.4.3**. O `AGENTS.md` da raiz manda ler
+O projeto é Next.js **16.5.3**. O `AGENTS.md` da raiz manda ler
 `node_modules/next/dist/docs/` antes de escrever código, porque a versão tem
 mudanças em relação às anteriores — `middleware.ts` virou `proxy.ts`, `params`
 é uma `Promise`, etc. Resumo em
