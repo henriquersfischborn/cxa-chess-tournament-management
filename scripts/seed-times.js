@@ -1,5 +1,5 @@
 // Recria a tabela `tempo` com a lista padrão de ritmos do clube.
-// O `id` é identity: reiniciamos a contagem para os registros ficarem 1..17.
+// O `id` é identity: reiniciamos a contagem para os registros ficarem 1..14.
 require('dotenv').config({ path: '.env' })
 require('dotenv').config({ path: '.env.local' })
 
@@ -9,22 +9,19 @@ const { Client } = require('pg')
 // (getTimes ordena por time e depois por plus, então a ordem aqui é só estética).
 const TEMPOS = [
   [1, 0],
-  [2, 1],
+  [1, 2],
   [3, 0],
   [3, 2],
   [5, 0],
   [5, 3],
   [10, 0],
-  [10, 5],
+  [10, 3],
   [15, 0],
-  [15, 10],
   [20, 0],
-  [25, 5],
   [30, 0],
-  [30, 30],
   [60, 0],
   [60, 30],
-  [90, 30]
+  [120, 0]
 ]
 
 async function main() {

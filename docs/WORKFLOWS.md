@@ -533,7 +533,7 @@ Ver [`API.md`](./API.md#22-get-apidiagnostico-fide).
 
 ### Semeando um ambiente de teste
 
-1. `node scripts/seed-times.js` — popula a tabela `tempo` (17 ritmos).
+1. `node scripts/seed-times.js` — popula a tabela `tempo` (14 ritmos).
 2. `node scripts/seed-tournament.js` — cria `"Torneio Teste"` com divisões e
    categorias coerentes.
 3. `node scripts/seed-famous-players.js` — inscreve jogadores de demonstração

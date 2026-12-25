@@ -1,16 +1,18 @@
 # Testes
 
 > Estado atual: **a suíte executa e está verde.** Duas camadas: 276 testes
-> unitários (25 arquivos, sem banco) e 52 testes de integração (1 arquivo, contra
-> um Postgres isolado). Este documento explica como rodar, o que está coberto e
-> quais convenções seguir ao escrever um teste novo.
+> unitários (25 arquivos, sem banco) e 54 testes de integração (2 arquivos, contra
+> um Postgres isolado) + 1 teste de rede **desligado por padrão**. Este documento
+> explica como rodar, o que está coberto e quais convenções seguir ao escrever um
+> teste novo.
 
 ## 1. Estado atual (verificado)
 
 | Camada | Comando | Resultado |
 | --- | --- | --- |
 | Unitária | `npm test` | **25 arquivos, 276 testes, todos passam** |
-| Integração | `npm run test:integracao` | **25 arquivos, 328 testes** (276 + 52) |
+| Integração | `npm run test:integracao` | **27 arquivos, 331 testes** (330 passam + 1 pulado) |
+| Rede real | `CXA_TESTE_REDE=1 …` (§2.3) | 40 inscrições e ~80–130 requisições à FIDE/CBX |
 
 `npm test` **exclui** `tests/integration/**`. Não é detalhe de organização: a
 suíte de integração apaga o banco antes de cada teste, e sem um schema isolado
@@ -86,7 +88,7 @@ não é preciso servidor nem navegador para provar o redirecionamento.
 
 ### 2.2 Suíte de integração
 
-[`tests/integration/system.test.ts`](../tests/integration/system.test.ts) — 52
+[`tests/integration/system.test.ts`](../tests/integration/system.test.ts) — 54
 casos. Roda as **Server Actions reais** contra um Postgres real, com o schema do
 Prisma aplicado. É a única camada que prova o fluxo ponta a ponta (criar torneio
 → inscrever → analisar → exportar).
@@ -96,6 +98,20 @@ inscreve três jogadores pela action pública (com os dados oficiais vindos dos
 fixtures da FIDE/CBX), confirma dois pela tabela de análise e gera o TXT do Swiss
 Manager. Ela **grava o arquivo** em `.scratch/swiss-manager-txt/inscritos.txt`
 para inspeção — pasta ignorada pelo git.
+
+A §11 é a carga: **40 inscrições simultâneas** (`Promise.all`) de 40 contas
+distintas, cada uma com o seu ID FIDE/CBX, sobre um torneio no ritmo `10+3`.
+Confere que nenhuma resposta vira erro, que nascem 40 linhas com 40 donos
+diferentes e que os 40 e-mails agendados com `after()` rodam depois da resposta.
+Para dar a cada requisição simultânea um usuário diferente, o dublê de `@/auth`
+consome `estado.sessoesConcorrentes` (uma fila de e-mails) quando ela existe.
+
+O mesmo bloco tem um caso que **documenta um risco conhecido**: cinco envios
+simultâneos do MESMO jogador gravam cinco inscrições, porque a checagem de
+duplicidade é um `findFirst` seguido de `create`, sem restrição única no banco
+([`DECISIONS.md`](./DECISIONS.md#c1-duplicidade-por-identidade-do-jogador-sem-restrição-de-banco)).
+Ele só exige "pelo menos uma" inscrição; se o projeto ganhar uma trava, a
+expectativa deve subir para uma.
 
 ```bash
 node scripts/test-schema.mjs create   # cria o schema cxa_test com FKs/enums/defaults
@@ -113,12 +129,28 @@ Windows, `npm run` usa `cmd.exe`, que não entende `VAR=x comando`. O script
 passa a variável para o processo filho, e o comentário em
 `scripts/test-schema.mjs` registra isso.
 
-**Isolamento.** O schema de teste é escolhido por `search_path` na própria
-`DATABASE_URL` (`options=-c search_path=cxa_test`). Nada é escrito em `public`.
-O `scripts/test-schema.mjs` e o `tests/setup/vitest-env.ts` **recusam**
-`public` explicitamente, e `system.test.ts` lança se `CXA_TEST_SCHEMA` estiver
-ausente — as três travas existem porque `limparBanco()` apaga tudo antes de cada
-teste.
+**Isolamento.** O schema de teste chega ao Prisma por `CXA_DB_SCHEMA`: o
+`tests/setup/vitest-env.ts` a define a partir de `CXA_TEST_SCHEMA` e o
+`lib/db.ts` a passa como `schema` ao adaptador `@prisma/adapter-pg`, que
+**qualifica** cada query de modelo com ela. Nada é escrito em `public`.
+
+> **Não volte a isolar por `options=-c search_path=` na `DATABASE_URL`.** Isso
+> só vale para `$queryRaw`/`$executeRaw`: as queries de modelo são sempre
+> qualificadas com um schema explícito, `public` por padrão. Foi esse engano que
+> fazia a suíte apagar os dados de produção ([K36](./KNOWN_ISSUES.md#k36-resolvido-em-25122026-a-suíte-de-integração-apagava-o-public)).
+>
+> `limparBancoDeTeste()` (`tests/integration/guarda-banco.ts`) faz três coisas
+> antes de apagar qualquer linha: exige `CXA_TEST_SCHEMA`, exige que
+> `CXA_DB_SCHEMA` seja esse schema e **grava um canário pelo caminho de modelo**
+> (`db.usuario.create`) para conferir por SQL qualificado em que schema ele
+> nasceu. Se o canário não estiver no schema de teste, nada é apagado e a suíte
+> para. É a única prova que sobrevive a uma refatoração do `lib/db.ts` — ler
+> configuração, não.
+>
+> Para conferir que o isolamento continua valendo, compare os contadores de
+> `pg_stat_user_tables` de `public` e de `cxa_test` antes e depois de rodar a
+> suíte: só os de `cxa_test` podem mudar. `select current_schema()` **não**
+> serve de prova — responde `cxa_test` mesmo com o defeito presente.
 
 **O que é real:** Prisma e o schema completo (FKs, cascatas, `RESTRICT`, enums),
 todas as Server Actions, `lib/auth-guard`, `lib/user` (argon2), as regras de
@@ -136,6 +168,45 @@ todas as Server Actions, `lib/auth-guard`, `lib/user` (argon2), as regras de
 
 **Limites conhecidos.** Não renderiza tela (é teste de servidor), não exercita
 `proxy.ts` (o guarda de rota), e não cobre envio de e-mail de verdade.
+
+### 2.3 Carga com rede real (`rede-real.test.ts`)
+
+[`tests/integration/rede-real.test.ts`](../tests/integration/rede-real.test.ts)
+repete a carga da §11 **sem dublê de rede**: as 40 inscrições consultam
+`ratings.fide.com` e `cbx.org.br` de verdade. O `global.fetch` não é trocado, só
+**envolto** por um instrumento que registra host, status, latência e tamanho de
+cada requisição.
+
+```bash
+node scripts/test-schema.mjs create
+CXA_TESTE_REDE=1 node scripts/test-schema.mjs test tests/integration/rede-real.test.ts
+```
+
+Roda **desligado por padrão** (`describe.skipIf`): em `npm run test:integracao`
+ele conta como "1 pulado". Não faz sentido depender da internet nem martelar os
+sites oficiais em toda execução.
+
+O teste não exige que as consultas deem certo — a inscrição é desenhada para
+gravar mesmo com os sites fora do ar. O que ele **exige** é o que o sistema
+promete: 40 respostas `success`, 40 linhas no banco, 40 donos distintos.
+
+**Aferição de 25/12/2026** (40 inscrições em paralelo, sem `FIDE_PROXY`):
+
+| Medida | Valor |
+| --- | --- |
+| Inscrições gravadas | 40/40, `success` em 40/40 |
+| Tempo de parede até a resposta | **3.596 ms** (dominado pelo prazo de 3 s da FIDE) |
+| Requisições HTTP | 129 (82 FIDE, 47 CBX) — mais que 80 por causa das repetições |
+| Respostas HTTP 200 · sem resposta | 80 · 49 (tempo esgotado, status 0) |
+| Latência | p50 1.931 ms · p95 3.012 ms · máx 6.016 ms |
+| Inscrições com rating FIDE · CBX | 1 · 31 |
+| Tarefas de `after()` | 90 s, **sequenciais no teste** |
+
+Duas leituras que valem guardar: a FIDE **sem proxy** derruba por prazo em
+~metade das tentativas (é o K5 na prática) e a action absorve isso — grava a
+inscrição sem rating e agenda a repetição. E os 90 s do `after()` são um
+artefato do teste, que `await`a as tarefas em série; em produção cada inscrição é
+uma requisição própria, com a sua tarefa em paralelo.
 
 ## 3. Convenções da suíte
 

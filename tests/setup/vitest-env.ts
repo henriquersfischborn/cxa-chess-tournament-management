@@ -35,8 +35,11 @@ if (schema) {
         throw new Error('CXA_TEST_SCHEMA definido, mas DATABASE_URL está vazio.')
     }
 
-    const separador = base.includes('?') ? '&' : '?'
-
-    process.env.DATABASE_URL =
-        base + separador + 'options=' + encodeURIComponent(`-c search_path=${schema}`)
+    // IMPORTANTE: `options=-c search_path=` na URL NÃO basta. Só a consulta crua
+    // (`$queryRaw`) respeita o search_path da conexão; as queries de modelo do
+    // Prisma são sempre qualificadas com um schema explícito, que o adaptador
+    // tira de `PrismaPgOptions.schema` — e vale `public` quando não é passado.
+    // Era por isso que a suíte apagava as linhas do `public` de produção mesmo
+    // com `CXA_TEST_SCHEMA` definido. `lib/db.ts` lê esta variável.
+    process.env.CXA_DB_SCHEMA = schema
 }

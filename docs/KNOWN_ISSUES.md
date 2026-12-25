@@ -12,14 +12,15 @@
 
 | Severidade | Significado | Itens |
 | --- | --- | --- |
-| **Crítica** | dado errado sai do sistema, ou a rede de segurança não existe | K2 (K1, K3 e K4 resolvidos) |
+| **Crítica** | dado errado sai do sistema, ou a rede de segurança não existe | K2 (K1, K3, K4 e K36 resolvidos) |
 | **Alta** | funcionalidade principal falha em produção ou pode causar perda de acesso a dados | K5–K11 |
 | **Média** | comportamento incorreto em cenário real, com contorno manual | K12–K20.1, K31, K33–K34 |
 | **Baixa** | dívida técnica, código morto, inconsistência cosmética | K21–K30, K35 |
 
 > **Resolvidos:** K1 (configuração do Vitest), K3 e K4 (exportação do Swiss
-> Manager) e K32 (colunas de nome no TXT). Continuam no documento para registrar
-> o que era e como foi corrigido.
+> Manager), K32 (colunas de nome no TXT) e K36 (a suíte de integração apagava o
+> `public`). Continuam no documento para registrar o que era e como foi
+> corrigido.
 
 ---
 
@@ -34,13 +35,45 @@
 **Estado atual.** `vitest.config.ts` existe (alias `@` + stub de `server-only` +
 `tests/setup/vitest-env.ts`) e `npm test` roda **276 testes em 25 arquivos,
 todos passando**. A camada de integração (`tests/integration/system.test.ts`,
-50 casos) roda contra um schema Postgres isolado. Detalhes e comandos em
+54 casos) roda contra um schema Postgres isolado. Detalhes e comandos em
 [`TESTING.md`](./TESTING.md).
 
 **O que a configuração precisa manter.** O alias de `server-only` não é
 opcional: o pacote real lança fora da condição `react-server`, que é o ambiente
 de teste. E `tests/integration/**` fica excluído do `include` padrão — sem
 `CXA_TEST_SCHEMA`, o arquivo de integração apagaria o schema `public`.
+
+### K36. (resolvido em 25/12/2026) A suíte de integração apagava o `public`
+
+**Era.** `CXA_TEST_SCHEMA` só reescrevia a `DATABASE_URL` com
+`options=-c search_path=<schema>`. Isso **não isola o Prisma**: o adaptador
+qualifica toda query de modelo com um schema explícito
+(`PrismaPgOptions.schema`), que vale `public` quando não é informado. Só
+`$queryRaw`/`$executeRaw` respeitavam o `search_path` da conexão — daí a
+armadilha: `select current_schema()` respondia `cxa_test` e os `deleteMany` de
+`limparBanco()` apagavam `"public"."incricao"`.
+
+**Impacto.** Cada `npm run test:integracao` apagava os dados reais: usuários,
+torneios, inscrições e o catálogo `tempo`. A execução de 25/12/2026 apagou as
+**2 contas de `usuario`** e a linha `1 + 0` de `tempo` que existiam no banco.
+
+**Correção.** `lib/db.ts` passa `{ schema: process.env.CXA_DB_SCHEMA }` ao
+adaptador (a variável só existe nos testes); `tests/setup/vitest-env.ts` define
+`CXA_DB_SCHEMA` a partir de `CXA_TEST_SCHEMA`; e `limparBanco()` **lança** antes
+de apagar qualquer coisa quando `CXA_DB_SCHEMA` não é o schema de teste.
+
+**Como verificar que continua isolado.** Os contadores do Postgres não mentem:
+
+```sql
+select schemaname, relname, n_tup_ins, n_tup_del
+from pg_stat_user_tables
+where relname in ('usuario', 'tempo', 'torneio') and schemaname in ('public', 'cxa_test');
+```
+
+Rode a suíte e compare: `cxa_test` tem de crescer, `public` tem de ficar
+**igual**. Uma verificação por `select current_schema()` (só a via crua) passaria
+mesmo com o defeito presente — foi assim que ele sobreviveu até aqui.
+
 
 ### K2. As migrations não descrevem o banco
 

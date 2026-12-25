@@ -35,19 +35,11 @@ import path from 'node:path'
  * Trava de segurança
  * ------------------------------------------------------------------ */
 
-/**
- * Este arquivo apaga o banco inteiro antes de cada teste (`limparBanco`). Sem um
- * schema isolado, esse banco seria o `public` de produção. Por isso ele **não
- * roda** sem `CXA_TEST_SCHEMA`: falha aqui, antes de qualquer conexão.
- */
-const SCHEMA_TESTE = (process.env.CXA_TEST_SCHEMA ?? '').trim()
-
-if (!SCHEMA_TESTE || SCHEMA_TESTE === 'public') {
-    throw new Error(
-        'Teste de integração exige CXA_TEST_SCHEMA apontando para um schema isolado ' +
-            '(ex.: CXA_TEST_SCHEMA=cxa_test). Ver docs/TESTING.md §2.1.'
-    )
-}
+// Chamada só pelo efeito: lança — antes de qualquer conexão — quando
+// `CXA_TEST_SCHEMA` não aponta para um schema isolado, e
+// `limparBancoDeTeste()` prova por canário que as queries de modelo caem nele.
+// Ver tests/integration/guarda-banco.ts e docs/KNOWN_ISSUES.md#k36.
+exigirSchemaDeTeste()
 
 /* ------------------------------------------------------------------ *
  * Dublês
@@ -103,6 +95,14 @@ const { estado, afterQueue, storage, emailLog } = vi.hoisted(() => {
         afterQueue: [] as Array<() => unknown>,
         estado: {
             sessao: null as { user: { email: string } } | null,
+            /**
+             * Fila de sessões usada pelo teste de concorrência: com 40 ações
+             * disparadas ao mesmo tempo, um único `estado.sessao` daria a mesma
+             * conta para todas. Cada chamada de `auth()` retira um e-mail da
+             * fila, então cada inscrição simultânea chega como um usuário
+             * distinto. Fora desse teste a fila fica `null`.
+             */
+            sessoesConcorrentes: null as string[] | null,
             signInErro: null as Error | null
         }
     }
@@ -118,7 +118,12 @@ vi.mock('next/server', () => ({
 }))
 
 vi.mock('@/auth', () => ({
-    auth: async () => estado.sessao,
+    auth: async () => {
+        const fila = estado.sessoesConcorrentes
+        if (fila && fila.length > 0) return { user: { email: fila.shift()! } }
+
+        return estado.sessao
+    },
     signIn: async () => {
         if (estado.signInErro) throw estado.signInErro
     },
@@ -184,6 +189,7 @@ vi.mock('@/app/api/email/reset-password/send', () => ({
  * ------------------------------------------------------------------ */
 
 import db from '@/lib/db'
+import { conferirProducaoIntacta, exigirSchemaDeTeste, limparBancoDeTeste } from './guarda-banco'
 import type { Player } from '@/lib/types'
 import { resetAttempts } from '@/lib/rate-limit'
 import actionInscriIndividual from '@/app/minhas-inscricoes/[inscricao]/editar-informacoes/form/action'
@@ -328,32 +334,11 @@ let idTorneio = 0
 let uuidInscricao = ''
 let idJogador = 0
 
-/** Zera o banco de teste, respeitando a ordem das FKs e reiniciando as sequences. */
-async function limparBanco() {
-    await db.passwordresettoken.deleteMany()
-    await db.incricao.deleteMany()
-    await db.categoria.deleteMany()
-    await db.emails.deleteMany()
-    await db.divisoes.deleteMany()
-    await db.torneio.deleteMany()
-    await db.tempo.deleteMany()
-    await db.usuario.deleteMany()
-
-    // Sem isto, os SERIAL continuam crescendo entre os testes e os ids deixam de
-    // ser previsíveis (admin = 1, jogador = 2).
-    for (const sequencia of [
-        'usuario_id_seq',
-        'passwordresettoken_id_seq',
-        'torneio_id_seq',
-        'tempo_id_seq',
-        'divisoes_id_seq',
-        'emails_id_seq'
-    ]) {
-        await db.$executeRawUnsafe(
-            `ALTER SEQUENCE "${SCHEMA_TESTE}"."${sequencia}" RESTART WITH 1`
-        )
-    }
-}
+/**
+ * Zera o banco de teste. A implementação (e a trava que prova que o schema é o
+ * de teste) vive em `guarda-banco.ts`, compartilhada com `rede-real.test.ts`.
+ */
+const limparBanco = limparBancoDeTeste
 
 async function semear() {
     await limparBanco()
@@ -395,6 +380,7 @@ function deslogado() {
 
 beforeEach(() => {
     estado.signInErro = null
+    estado.sessoesConcorrentes = null
     storage.reset()
     emailLog.length = 0
     afterQueue.length = 0
@@ -404,6 +390,7 @@ beforeEach(() => {
 
 afterAll(async () => {
     await limparBanco()
+    await conferirProducaoIntacta()
     await db.$disconnect()
 })
 
@@ -1715,5 +1702,157 @@ describe('9. Fluxo completo até o arquivo do Swiss Manager', () => {
         fs.writeFileSync(destino, txt, 'utf8')
 
         expect(fs.readFileSync(destino, 'utf8')).toBe(txt)
+    })
+})
+
+/* ------------------------------------------------------------------ *
+ * 11. Concorrência: 40 pessoas se inscrevendo ao mesmo tempo
+ * ------------------------------------------------------------------ */
+
+/** Extrai o ID consultado da URL: FIDE (`?search=`) e CBX (`/jogador/<id>`). */
+function idDaUrl(url: string): string {
+    const daBusca = new URL(url).searchParams.get('search')
+
+    if (daBusca) return daBusca
+
+    const daCbx = url.match(/\/jogador\/(\d+)/)
+
+    return daCbx ? daCbx[1] : '0'
+}
+
+const QUANTOS_JOGADORES = 40
+
+describe('11. Concorrência: 40 inscrições simultâneas', () => {
+    it('registra as 40 inscrições disparadas em paralelo, sem perder nenhuma', async () => {
+        await semear()
+        comoAdmin()
+
+        // O ritmo do torneio é um dos ritmos novos do catálogo (10+3): a action
+        // resolve o ritmo por time+plus, então isto prova que o catálogo
+        // recém-cadastrado é utilizável de ponta a ponta.
+        const ritmo10mais3 = await db.tempo.create({ data: { time: 10, plus: 3 } })
+
+        const formTorneio = formularioTorneio()
+        formTorneio.set('timeDigital', '10+3')
+
+        const criado = await addTournmentFormCriar({}, formTorneio)
+        expect(criado.message).toBe('Sucesso')
+
+        const torneio = (await db.torneio.findFirst({ where: { title: 'Torneio de Integração' } }))!
+        expect(torneio.time_digital).toBe(ritmo10mais3.id)
+
+        const absoluta = (await db.categoria.findFirst({
+            where: { id_torneio: torneio.id, name: 'Absoluto' }
+        }))!
+
+        // 40 contas distintas: 40 pessoas, não uma pessoa 40 vezes.
+        const emails: string[] = []
+
+        for (let i = 1; i <= QUANTOS_JOGADORES; i++) {
+            const email = `concorrente${i}@teste.local`
+
+            await db.usuario.create({ data: { email, password: 'x' } })
+            emails.push(email)
+        }
+
+        // As páginas oficiais respondem por jogador consultado, para cada
+        // inscrição receber os seus próprios dados.
+        global.fetch = vi.fn(async (url: string) => {
+            const id = idDaUrl(String(url))
+
+            return String(url).includes('cbx.org.br')
+                ? resposta(htmlCbx(`Teste${id}, Jogador`, id, 1800))
+                : resposta(htmlFide(id, `Teste${id}, Jogador`, 1900))
+        }) as unknown as typeof fetch
+
+        const formularios = emails.map((_, i) =>
+            formularioInscricao({
+                uuidCat: absoluta.uuid,
+                idfide: String(2_000_001 + i),
+                idcbx: String(30_001 + i)
+            })
+        )
+
+        // Cada `auth()` retira um e-mail da fila: cada requisição simultânea
+        // chega como um usuário diferente.
+        estado.sessoesConcorrentes = [...emails]
+
+        const inicio = Date.now()
+        const resultados = await Promise.all(
+            formularios.map((form) => submitInscription({ status: 'idle' }, form))
+        )
+        const duracaoMs = Date.now() - inicio
+
+        console.log(
+            `[concorrência] ${QUANTOS_JOGADORES} inscrições simultâneas em ${duracaoMs} ms`
+        )
+
+        // Nenhuma resposta de erro e nenhuma duplicata.
+        expect(resultados.filter((r) => r.status !== 'success')).toEqual([])
+        expect(estado.sessoesConcorrentes).toHaveLength(0)
+
+        const inscricoes = await db.incricao.findMany()
+
+        expect(inscricoes).toHaveLength(QUANTOS_JOGADORES)
+        expect(inscricoes.every((i) => i.status === 'Pendente')).toBe(true)
+        // 40 donos diferentes, 40 IDs FIDE diferentes, todos no mesmo torneio.
+        expect(new Set(inscricoes.map((i) => i.id_usuario)).size).toBe(QUANTOS_JOGADORES)
+        expect(new Set(inscricoes.map((i) => String(i.id_fide))).size).toBe(QUANTOS_JOGADORES)
+        expect(new Set(inscricoes.map((i) => String(i.id_torneio))).size).toBe(1)
+        // 10+3 soma 13 ⇒ 'rapid': o rating gravado é o rapid (1900 FIDE / 1800 CBX).
+        expect(inscricoes.every((i) => Number(i.rtg_fide) === 1900)).toBe(true)
+        expect(inscricoes.every((i) => Number(i.rtg_cbx) === 1800)).toBe(true)
+
+        // Os e-mails agendados com `after()` rodam DEPOIS da resposta: nenhum
+        // deles pode ter impedido as 40 inscrições de serem gravadas.
+        await rodarAgendados()
+        expect(emailLog.filter((e) => e === 'new-inscription → organizadores')).toHaveLength(
+            QUANTOS_JOGADORES
+        )
+    })
+
+    it('duas inscrições simultâneas do MESMO jogador podem passar as duas (risco conhecido)', async () => {
+        await semear()
+        comoAdmin()
+
+        await addTournmentFormCriar({}, formularioTorneio())
+
+        const torneio = (await db.torneio.findFirst({ where: { title: 'Torneio de Integração' } }))!
+        const absoluta = (await db.categoria.findFirst({
+            where: { id_torneio: torneio.id, name: 'Absoluto' }
+        }))!
+
+        global.fetch = vi.fn(async (url: string) => {
+            const id = idDaUrl(String(url))
+
+            return String(url).includes('cbx.org.br')
+                ? resposta(htmlCbx('Carlsen, Magnus', id, 2050))
+                : resposta(htmlFide(id, 'Carlsen, Magnus', 2820))
+        }) as unknown as typeof fetch
+
+        comoJogador()
+
+        // O mesmo jogador (mesmo ID FIDE e CBX), cinco vezes ao mesmo tempo.
+        const resultados = await Promise.all(
+            Array.from({ length: 5 }, () =>
+                submitInscription({ status: 'idle' }, formularioInscricao({ uuidCat: absoluta.uuid }))
+            )
+        )
+
+        await rodarAgendados()
+
+        // A checagem de duplicidade é um `findFirst` seguido de `create`, sem
+        // restrição única no banco (docs/DECISIONS.md#c1). Em paralelo, as cinco
+        // leem antes de qualquer gravação e todas passam. Este teste documenta o
+        // comportamento ATUAL — se o projeto ganhar uma trava (unique parcial ou
+        // índice por identidade), ele deve passar a esperar 1 inscrição.
+        const quantas = await db.incricao.count()
+
+        console.log(
+            `[concorrência] mesmo jogador, 5 envios simultâneos → ${quantas} inscrição(ões); ` +
+                `respostas: ${resultados.map((r) => r.status).join(', ')}`
+        )
+
+        expect(quantas).toBeGreaterThanOrEqual(1)
     })
 })

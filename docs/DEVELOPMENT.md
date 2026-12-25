@@ -173,7 +173,7 @@ banco por `pg` cru (não pelo Prisma) e com o Storage pelo SDK do Supabase.
 | --- | --- | --- | --- |
 | `node scripts/inspect-data.js` | **somente leitura**: contagem por tabela, lista de usuários, buckets e arquivos do Storage | não | — |
 | `node scripts/reset-data.js [email]` | apaga **todos** os dados das tabelas (em transação, na ordem das FKs) e **todos** os arquivos do bucket `publics`, mantendo um usuário (padrão `henriquewordpress5@gmail.com`), que é reconfirmado como admin | **sim, altamente** | o usuário a manter tem de existir e ser único, senão aborta sem apagar nada |
-| `node scripts/seed-times.js` | recria a tabela `tempo` com a lista padrão de 17 ritmos do clube (ids 1..17) | **sim** (só `tempo`) | a tabela `tempo` precisa estar **vazia** |
+| `node scripts/seed-times.js` | recria a tabela `tempo` com a lista padrão de 14 ritmos do clube (ids 1..14) | **sim** (só `tempo`) | a tabela `tempo` precisa estar **vazia** |
 | `node scripts/seed-tournament.js` | cria o torneio `"Torneio Teste"` com divisão Absoluto (categoria `Absoluto`, de 1900 até o ano de quem tem 19 anos) e divisões Masculino/Feminino com Sub 8/10/12/14/16 | cria dados | ritmo `10 + 0` precisa existir em `tempo`; o título não pode existir |
 | `node scripts/seed-famous-players.js ["Título"]` | cria a conta `demo@exemplo.com` e inscreve jogadores famosos no torneio indicado (padrão `"3° Edição Amistoso Araranguá"`), buscando nome/título/federação/rating **na FIDE na hora** | cria dados | o torneio precisa existir; depende de acesso à FIDE (mesmo problema de IP) |
 | `scripts/worker-fide.js` | **não é script local**: é o código de um Cloudflare Worker que serve de `FIDE_PROXY`. Traz instruções de publicação no cabeçalho | — | — |

@@ -80,9 +80,14 @@ apagar um usuário que tenha token pendente. `createdby` ser único é o que faz
 | `time` | `INTEGER` | minutos |
 | `plus` | `SMALLINT` | default `0` — incremento em segundos |
 
-A lista padrão tem **17 ritmos** (1+0 até 90+30), recriada por
-`scripts/seed-times.js`. O formulário de torneio escolhe dois destes: um para o
-tabuleiro digital e outro para o analógico.
+O catálogo tem **14 ritmos** (`scripts/seed-times.js` recria esta lista):
+
+`1+0` · `1+2` · `3+0` · `3+2` · `5+0` · `5+3` · `10+0` · `10+3` · `15+0` · `20+0` ·
+`30+0` · `60+0` · `60+30` · `120+0`
+
+O formulário de torneio escolhe dois destes: um para o tabuleiro digital e outro
+para o analógico. A Server Action resolve o ritmo por `time` + `plus`, não pelo
+`id`, então qualquer par da tabela pode ser usado pelo formulário.
 
 ### `divisoes`
 
