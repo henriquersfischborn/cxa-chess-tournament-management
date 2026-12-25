@@ -1,0 +1,43 @@
+import { chromium } from 'playwright'
+
+const out = (...a) => console.log(...a)
+const browser = await chromium.launch({ channel: 'chrome' })
+const page = await (await browser.newContext({ locale: 'pt-BR' })).newPage()
+page.on('console', m => { if (m.type() === 'error') out('[console.error]', m.text().slice(0, 200)) })
+page.on('pageerror', e => out('[pageerror]', e.message.slice(0, 200)))
+page.on('response', r => { if (r.status() >= 400) out('[http]', r.status(), r.request().method(), r.url()) })
+let dialogs = []
+page.on('dialog', async d => { dialogs.push(d.type() + ': ' + d.message().slice(0, 70)); await d.accept() })
+
+await page.goto('http://localhost:3100/entrar', { waitUntil: 'domcontentloaded' })
+await page.fill('#email', 'admin@teste.local')
+await page.fill('#password', 'teste12345')
+await page.click('button.button.red:has-text("Entrar")')
+await page.waitForTimeout(3500)
+await page.goto('http://localhost:3100/gerenciamento/torneios', { waitUntil: 'domcontentloaded' })
+await page.waitForTimeout(1500)
+
+const card = page.locator('.tournment', { has: page.locator('h2', { hasText: 'AGENTE-TORNEIOS' }) }).first()
+const myTitle = (await card.locator('h2').innerText()).trim()
+out('alvo deletar:', JSON.stringify(myTitle))
+const totalCardsBefore = await page.locator('.tournment').count()
+out('cards antes:', totalCardsBefore)
+
+const delBtn = card.locator("button:has-text('Deletar torneio')")
+out('[6] botão deletar encontrado:', await delBtn.count())
+await delBtn.click()
+await page.waitForTimeout(4000)
+out('[6] dialogs:', JSON.stringify(dialogs))
+out('[6] url pós delete:', page.url())
+await page.screenshot({ path: 'screenshots/agente-torneios/06-apos-deletar.png', fullPage: true })
+await page.goto('http://localhost:3100/gerenciamento/torneios', { waitUntil: 'domcontentloaded' })
+await page.waitForTimeout(1500)
+const remaining = await page.locator('.tournment', { has: page.locator('h2', { hasText: 'AGENTE-TORNEIOS' }) }).count()
+out('[6] cards AGENTE restantes:', remaining)
+const totalAfter = await page.locator('.tournment').count()
+out('[6] cards totais depois:', totalAfter)
+const bodyTxt = await page.locator('body').innerText()
+out('[6] meu título ainda na página?', bodyTxt.includes(myTitle))
+out('[6] erro de página?', bodyTxt.includes('Algo deu errado'))
+
+await browser.close()

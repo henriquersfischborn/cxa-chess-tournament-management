@@ -29,8 +29,10 @@ export type Info = {
 }
 
 export type NewTournment = {
-    
+
     message?: string,
+    /** Torneio criado, mas algum arquivo não subiu: a tela precisa avisar. */
+    warning?: string,
     emptyFields?: string[]
     values?: {
         title: string

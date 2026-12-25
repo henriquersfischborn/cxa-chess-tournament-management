@@ -323,6 +323,14 @@ inscrição duplicada** — decisão registrada em
 7. **Sempre `select` explícito** em `usuario` — `password` nunca vai para a UI.
 8. **Documente a mudança** em [`DECISIONS.md`](./DECISIONS.md) se ela afetar a
    forma de uma tabela.
+9. **`date_event` e `date_inscri` são hora de parede**, não instante: o valor
+   guardado é a hora que o administrador digitou, sem deslocamento de fuso (a
+   coluna é `timestamptz`, mas o conteúdo é "25/12 15:00" gravado como
+   `15:00Z`). Grave com `lerDataEHora`, exiba com `formatarDataDoTorneio` /
+   `formatarHoraDoTorneio` e **nunca compare com `new Date()`** — use
+   `agoraDoTorneio()`. Tudo em
+   [`lib/data-torneio.ts`](../lib/data-torneio.ts); o motivo está em
+   [`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md#k37-data-e-hora-do-torneio-dependiam-do-fuso-do-processo).
 
 ## 9. Scripts de apoio
 

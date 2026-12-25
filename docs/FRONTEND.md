@@ -159,7 +159,7 @@ O provider concreto é
 | Arquivo | Papel |
 | --- | --- |
 | [`components/ui/input-date.tsx`](../components/ui/input-date.tsx) | Máscara `dd/mm/aaaa` artesanal: agrupa dígitos, reposiciona o cursor, trata Backspace sobre a barra, valida data real e faixa de 100 anos, limpa data inexistente no `blur`. Com `now`, impede data passada. Exporta `normalizeDateInput`. Sempre `name="borndate"` e `id="input-date"` (o `id` fica vazio quando `multiple='sim'`). |
-| [`components/ui/input-hour.tsx`](../components/ui/input-hour.tsx) | Máscara `HH:MM`, grampeia hora ≤ 23 e minuto ≤ 59, `defaultValue="18:00"`, aviso de hora inválida no `blur`. |
+| [`components/ui/input-hour.tsx`](../components/ui/input-hour.tsx) | Máscara `hh:mm`, gêmea da do campo de data: agrupa dígitos, reposiciona o cursor, trata Backspace sobre os dois-pontos, limita hora ≤ 23 e minuto ≤ 59. **Começa vazio** (`defaultValue` só quando a tela já tem valor). Com `now` (uma função: "a data que acompanha este campo é hoje?"), horário já passado vira o horário atual no `blur`. Exporta `normalizeHourInput`. Sempre `name="hour"`. |
 | [`components/ui/logo.tsx`](../components/ui/logo.tsx) | Link com `/logo.png`, largura configurável. |
 | [`components/ui/switch/switch.tsx`](../components/ui/switch/switch.tsx) | **Código morto** — só aparece em blocos comentados. |
 | [`components/auth/google-signin.tsx`](../components/auth/google-signin.tsx) | Renderiza `null` quando `googleEnabled` é falso (`auth.ts:10-12`). |
@@ -191,10 +191,11 @@ Três contratos de retorno coexistem — não invente um quarto:
   (`inscription-form.tsx`).
 - Logout: `window.location.replace('/')`.
 
-Há dois casos em que `window.location.href` é executado **durante o render**, fora
-de qualquer efeito: `individual.tsx:98-100` e
-`adicionar-torneio/form/form.tsx:178-180`. É um antipadrão que funciona por
-acidente; ao tocar nesses arquivos, mova para `useEffect`.
+Há um caso em que `window.location.href` é executado **durante o render**, fora
+de qualquer efeito: `individual.tsx:98-100`. É um antipadrão que funciona por
+acidente; ao tocar nesse arquivo, mova para `useEffect`. O formulário de
+adicionar torneio já foi movido, e continua sendo navegação "dura" de propósito
+(§ acima).
 
 ### Exibição de erro
 

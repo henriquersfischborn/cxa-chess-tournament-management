@@ -1,0 +1,268 @@
+[
+ {
+  "tag": "home@390",
+  "status": 200,
+  "win": 390,
+  "scroll": 390,
+  "hscroll": false,
+  "bodyScroll": 390,
+  "url": "/",
+  "title": "CXA - Clube de Xadrez Araranguá",
+  "offenders": [
+   {
+    "tag": "div",
+    "cls": "track left",
+    "id": "",
+    "right": 394,
+    "width": 280,
+    "depth": 5
+   },
+   {
+    "tag": "div",
+    "cls": "set",
+    "id": "",
+    "right": 394,
+    "width": 140,
+    "depth": 6
+   }
+  ]
+ },
+ {
+  "tag": "torneios-abertos@390",
+  "status": 200,
+  "win": 390,
+  "scroll": 390,
+  "hscroll": false,
+  "bodyScroll": 390,
+  "url": "/torneios-abertos",
+  "title": "CXA - Clube de Xadrez Araranguá",
+  "offenders": []
+ },
+ {
+  "tag": "ger-torneios@390",
+  "status": 200,
+  "win": 390,
+  "scroll": 390,
+  "hscroll": false,
+  "bodyScroll": 390,
+  "url": "/gerenciamento/torneios",
+  "title": "CXA - Clube de Xadrez Araranguá",
+  "offenders": [
+   {
+    "tag": "a",
+    "cls": "button gray",
+    "id": "",
+    "right": 656,
+    "width": 200,
+    "depth": 8
+   },
+   {
+    "tag": "a",
+    "cls": "button gray",
+    "id": "",
+    "right": 656,
+    "width": 200,
+    "depth": 8
+   },
+   {
+    "tag": "a",
+    "cls": "button gray",
+    "id": "",
+    "right": 656,
+    "width": 200,
+    "depth": 8
+   },
+   {
+    "tag": "button",
+    "cls": "button black",
+    "id": "",
+    "right": 446,
+    "width": 200,
+    "depth": 8
+   },
+   {
+    "tag": "button",
+    "cls": "button black",
+    "id": "",
+    "right": 446,
+    "width": 200,
+    "depth": 8
+   }
+  ]
+ },
+ {
+  "tag": "ger-adicionar-torneio@390",
+  "status": 200,
+  "win": 390,
+  "scroll": 390,
+  "hscroll": false,
+  "bodyScroll": 390,
+  "url": "/gerenciamento/torneios/adicionar-torneio",
+  "title": "CXA - Clube de Xadrez Araranguá",
+  "offenders": [
+   {
+    "tag": "select",
+    "cls": "",
+    "id": "timeAnalog",
+    "right": 394,
+    "width": 110,
+    "depth": 9
+   }
+  ]
+ },
+ {
+  "tag": "ger-usuarios@390",
+  "status": 200,
+  "win": 390,
+  "scroll": 390,
+  "hscroll": false,
+  "bodyScroll": 390,
+  "url": "/gerenciamento/usuarios",
+  "title": "CXA - Clube de Xadrez Araranguá",
+  "offenders": []
+ },
+ {
+  "tag": "home@768",
+  "status": 200,
+  "win": 768,
+  "scroll": 768,
+  "hscroll": false,
+  "bodyScroll": 768,
+  "url": "/",
+  "title": "CXA - Clube de Xadrez Araranguá",
+  "offenders": [
+   {
+    "tag": "div",
+    "cls": "track left",
+    "id": "",
+    "right": 772,
+    "width": 280,
+    "depth": 5
+   },
+   {
+    "tag": "div",
+    "cls": "set",
+    "id": "",
+    "right": 772,
+    "width": 140,
+    "depth": 6
+   }
+  ]
+ },
+ {
+  "tag": "torneios-abertos@768",
+  "status": 200,
+  "win": 768,
+  "scroll": 768,
+  "hscroll": false,
+  "bodyScroll": 768,
+  "url": "/torneios-abertos",
+  "title": "CXA - Clube de Xadrez Araranguá",
+  "offenders": []
+ },
+ {
+  "tag": "ger-torneios@768",
+  "status": 200,
+  "win": 768,
+  "scroll": 768,
+  "hscroll": false,
+  "bodyScroll": 768,
+  "url": "/gerenciamento/torneios",
+  "title": "CXA - Clube de Xadrez Araranguá",
+  "offenders": []
+ },
+ {
+  "tag": "ger-adicionar-torneio@768",
+  "status": 200,
+  "win": 768,
+  "scroll": 768,
+  "hscroll": false,
+  "bodyScroll": 768,
+  "url": "/gerenciamento/torneios/adicionar-torneio",
+  "title": "CXA - Clube de Xadrez Araranguá",
+  "offenders": []
+ },
+ {
+  "tag": "ger-usuarios@768",
+  "status": 200,
+  "win": 768,
+  "scroll": 768,
+  "hscroll": false,
+  "bodyScroll": 768,
+  "url": "/gerenciamento/usuarios",
+  "title": "CXA - Clube de Xadrez Araranguá",
+  "offenders": []
+ },
+ {
+  "tag": "home@1440",
+  "status": 200,
+  "win": 1440,
+  "scroll": 1440,
+  "hscroll": false,
+  "bodyScroll": 1440,
+  "url": "/",
+  "title": "CXA - Clube de Xadrez Araranguá",
+  "offenders": [
+   {
+    "tag": "div",
+    "cls": "track left",
+    "id": "",
+    "right": 1444,
+    "width": 280,
+    "depth": 5
+   },
+   {
+    "tag": "div",
+    "cls": "set",
+    "id": "",
+    "right": 1444,
+    "width": 140,
+    "depth": 6
+   }
+  ]
+ },
+ {
+  "tag": "torneios-abertos@1440",
+  "status": 200,
+  "win": 1440,
+  "scroll": 1440,
+  "hscroll": false,
+  "bodyScroll": 1440,
+  "url": "/torneios-abertos",
+  "title": "CXA - Clube de Xadrez Araranguá",
+  "offenders": []
+ },
+ {
+  "tag": "ger-torneios@1440",
+  "status": 200,
+  "win": 1440,
+  "scroll": 1440,
+  "hscroll": false,
+  "bodyScroll": 1440,
+  "url": "/gerenciamento/torneios",
+  "title": "CXA - Clube de Xadrez Araranguá",
+  "offenders": []
+ },
+ {
+  "tag": "ger-adicionar-torneio@1440",
+  "status": 200,
+  "win": 1440,
+  "scroll": 1440,
+  "hscroll": false,
+  "bodyScroll": 1440,
+  "url": "/gerenciamento/torneios/adicionar-torneio",
+  "title": "CXA - Clube de Xadrez Araranguá",
+  "offenders": []
+ },
+ {
+  "tag": "ger-usuarios@1440",
+  "status": 200,
+  "win": 1440,
+  "scroll": 1440,
+  "hscroll": false,
+  "bodyScroll": 1440,
+  "url": "/gerenciamento/usuarios",
+  "title": "CXA - Clube de Xadrez Araranguá",
+  "offenders": []
+ }
+]

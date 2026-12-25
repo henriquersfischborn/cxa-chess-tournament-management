@@ -9,6 +9,7 @@ import DeleteButton from './[torneio]/deletar-jogadores/button'
 import { closeInscri, openInscri } from './editOpenInscri'
 import { ButtonClose, ButtonOpen } from './buttonsOpenClose'
 import { titleToSlug } from '@/lib/torneio-slug'
+import { agoraDoTorneio, formatarDataDoTorneio, formatarHoraDoTorneio } from '@/lib/data-torneio'
 
 type Tournment = {
     title: string,
@@ -82,7 +83,10 @@ export default async function Tournments() {
     //     setTournments((prev) => prev.map((elPrev: Tournment) => elPrev == el ? newState : elPrev))
     // }
 
-    const dateNow = new Date()
+    // "Agora" na mesma convenção em que as datas do torneio são guardadas (hora
+    // de parede de Araranguá). Com `new Date()` o prazo de inscrição fechava
+    // três horas cedo quando o servidor rodava em UTC — ver `lib/data-torneio.ts`.
+    const dateNow = agoraDoTorneio()
 
     
     return (
@@ -100,17 +104,11 @@ export default async function Tournments() {
                 <div id='body'>
                     <h1 style={{fontSize: '24pt'}}>Torneios abertos para inscrição:</h1>
                     {tournments.filter(el => !(el.inscri_closed_by_arbiter || el.date_inscri < dateNow)).length > 0 ? tournments.filter(el => !(el.inscri_closed_by_arbiter || el.date_inscri < dateNow)).map((tournment, i) => {
-                        const dateInscri = tournment.date_inscri.toLocaleDateString('pt-BR')
-                        const timeInscri = tournment.date_inscri.toLocaleTimeString('pt-BR', {
-                            hour: '2-digit',
-                            minute: '2-digit'
-                        })
-                    
-                        const dateEvent = tournment.date_event.toLocaleDateString('pt-BR')
-                        const timeEvent = tournment.date_event.toLocaleTimeString('pt-BR', {
-                            hour: '2-digit',
-                            minute: '2-digit'
-                        })
+                        const dateInscri = formatarDataDoTorneio(tournment.date_inscri)
+                        const timeInscri = formatarHoraDoTorneio(tournment.date_inscri)
+
+                        const dateEvent = formatarDataDoTorneio(tournment.date_event)
+                        const timeEvent = formatarHoraDoTorneio(tournment.date_event)
 
                         const times = {
                             digital: {
@@ -182,17 +180,11 @@ export default async function Tournments() {
                     )}
                     <h1 style={{fontSize: '24pt', marginTop: '30px'}}>Torneios fechados para inscrição:</h1>
                     {tournments.filter(el => el.inscri_closed_by_arbiter || el.date_inscri < dateNow).length > 0 ? tournments.filter(el => el.inscri_closed_by_arbiter || el.date_inscri < dateNow).map((tournment, i) => {
-                        const dateInscri = tournment.date_inscri.toLocaleDateString('pt-BR')
-                        const timeInscri = tournment.date_inscri.toLocaleTimeString('pt-BR', {
-                            hour: '2-digit',
-                            minute: '2-digit'
-                        })
-                    
-                        const dateEvent = tournment.date_event.toLocaleDateString('pt-BR')
-                        const timeEvent = tournment.date_event.toLocaleTimeString('pt-BR', {
-                            hour: '2-digit',
-                            minute: '2-digit'
-                        })
+                        const dateInscri = formatarDataDoTorneio(tournment.date_inscri)
+                        const timeInscri = formatarHoraDoTorneio(tournment.date_inscri)
+
+                        const dateEvent = formatarDataDoTorneio(tournment.date_event)
+                        const timeEvent = formatarHoraDoTorneio(tournment.date_event)
 
                         const times = {
                             digital: {

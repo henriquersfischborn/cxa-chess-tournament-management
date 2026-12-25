@@ -251,17 +251,30 @@ Ambas se chamam `addTournmentForm` (mesmo nome, arquivos diferentes).
 
 - autorização primeiro, com `requireAdmin()` em `try/catch` devolvendo
   `{ message: 'Sessão expirada ou sem permissão' }`;
-- lê dois `InputHour` (`timeAnalog`, `timeDigital`) no formato `"m+i"` e resolve
-  o `id` na tabela `tempo` por `(time, plus)`;
-- lê `formData.getAll('borndate')[0..1]` e `getAll('hour')[0..1]` — **índice 0 =
-  data/hora do evento, índice 1 = encerramento das inscrições**;
-- cria o torneio, faz upload de `folder`, `regulamentos` e `qrCodes`, cria os
-  e-mails e monta divisões + categorias;
-- gênero: `'Masculino/Feminino'` → `ambos`; senão `toLowerCase()`;
+- **valida antes de escrever**: título e local obrigatórios, as duas datas
+  (`getAll('borndate')[0..1]` + `getAll('hour')[0..1]`) precisam ser datas reais,
+  e o JSON de `divisions` precisa ter ao menos uma divisão **com** ao menos uma
+  categoria. Campo ausente vira `{ message }`, nunca exceção;
+- a conversão `dd/mm/aaaa` + `hh:mm` → `Date` é `lerDataEHora`
+  ([`lib/data-torneio.ts`](../lib/data-torneio.ts)): a hora digitada é hora de
+  parede de Araranguá e **não** depende do fuso do processo (ver
+  [`DATABASE.md`](./DATABASE.md#8-convenções-ao-mexer-no-banco), item 9);
+- lê os dois `select` de ritmo (`timeAnalog`, `timeDigital`) no formato `"m+i"` e
+  resolve o `id` na tabela `tempo` por `(time, plus)`;
+- **índice 0 = data/hora do evento, índice 1 = encerramento das inscrições**;
+- grava torneio, e-mails, divisões e categorias em **`db.$transaction`** (tudo ou
+  nada); título repetido (`UNIQUE` em `torneio.title`) devolve mensagem própria;
+- gênero: normalizado por prefixo (`mascul…`/`femin…`), senão `ambos` — a versão
+  anterior fazia `toLowerCase()` do texto raspado do DOM e podia gerar valor
+  inválido para o enum;
 - valor da categoria: converte `"R$ 30,00"` → `30`;
-- **não é transação** e **ignora o retorno de erro dos uploads**
-  (`const { error } = …` sem uso) — ver
-  [`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md#k201-uploads-de-arquivo-do-torneio-ignoram-o-erro).
+- uploads (`folders`, `regulamentos`, `qrCodes`) rodam **depois** da transação:
+  falha não desfaz o torneio, mas volta como `warning` e a tela avisa — antes o
+  `error` era ignorado (ver
+  [`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md#k201-uploads-de-arquivo-do-torneio-ignoram-o-erro));
+- **contrato**: `{ message: 'Sucesso' }` | `{ message: 'Sucesso', warning }` |
+  `{ message: <motivo> }`. O formulário navega para a lista apenas no primeiro
+  caso; em qualquer outro mostra a mensagem na própria tela.
 
 **Edição** (`editar/form/action.ts`):
 
@@ -269,6 +282,9 @@ Ambas se chamam `addTournmentForm` (mesmo nome, arquivos diferentes).
 - nomeia os uploads por **`id`**, não por título (correção documentada em
   `:30-34`);
 - lê o flag `difference` — se `"true"`, sincroniza categorias/divisões;
+- as datas passam pelo mesmo `lerDataEHora` da criação e, se não forem reais,
+  a edição devolve `{ message: 'Confira as datas e os horários…' }` — antes ela
+  montava `new Date(...)` direto e uma data vazia derrubava com `TypeError`;
 - **tudo em `db.$transaction`**, com a sincronização **primeiro**, porque ela pode
   recusar (ver A17/T09);
 - substitui os e-mails (`deleteMany` + `createMany`);

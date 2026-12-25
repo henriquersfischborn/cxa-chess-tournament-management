@@ -1,0 +1,58 @@
+import { chromium } from 'playwright'
+
+const BASE = 'http://localhost:3100'
+const OUT = 'screenshots/agente-inscricao'
+const log = (...a) => console.log(...a)
+
+const browser = await chromium.launch({ channel: 'chrome' })
+const page = await (await browser.newContext({ locale: 'pt-BR' })).newPage()
+const httpErrors = []
+page.on('pageerror', e => log('[pageerror]', e.message.slice(0, 200)))
+page.on('response', r => { if (r.status() >= 400) { httpErrors.push(`${r.status()} ${r.request().method()} ${r.url()}`); log('[http]', r.status(), r.url()) } })
+
+log('=== urlBack: anonimo -> /entrar -> login -> volta? ===')
+await page.goto(BASE + '/torneios-abertos', { waitUntil: 'domcontentloaded' })
+await page.waitForTimeout(1500)
+log('1) apos /torneios-abertos:', page.url())
+await page.locator('input[type="email"], #email').first().fill('admin@teste.local')
+await page.locator('input[type="password"], #senha').first().fill('teste12345')
+await page.locator('.button.red:has-text("Entrar")').first().click()
+await page.waitForTimeout(5000)
+log('2) apos login:', page.url())
+log('   respeitou urlBack:', page.url() === BASE + '/torneios-abertos')
+await page.screenshot({ path: `${OUT}/18-urlback.png`, fullPage: true })
+
+log('\n=== urlBack de pagina de torneio aberto ===')
+const ctx2 = await browser.newContext({ locale: 'pt-BR' })
+const p2 = await ctx2.newPage()
+await p2.goto(BASE + '/', { waitUntil: 'domcontentloaded' })
+await p2.waitForTimeout(2000)
+const href = await p2.locator("#tournaments a.button").first().getAttribute('href')
+log('card:', href)
+await p2.goto(BASE + href, { waitUntil: 'domcontentloaded' }).catch(() => {})
+await p2.waitForTimeout(1500)
+log('anonimo no torneio -> url:', p2.url())
+await p2.locator('input[type="email"], #email').first().fill('admin@teste.local').catch(() => {})
+await p2.locator('input[type="password"], #senha').first().fill('teste12345').catch(() => {})
+await p2.locator('.button.red:has-text("Entrar")').first().click().catch(() => {})
+await p2.waitForTimeout(5000)
+log('apos login, url:', p2.url())
+log('voltou para o torneio:', p2.url().includes('/torneios-abertos/'))
+log('body:', (await p2.locator('body').innerText()).replace(/\n+/g, ' | ').slice(0, 180))
+
+log('\n=== coerencia home x lista (contagem) ===')
+const p3 = await ctx2.newPage()
+await p3.goto(BASE + '/', { waitUntil: 'domcontentloaded' })
+await p3.waitForTimeout(2500)
+const homeTitles = await p3.locator('#tournaments .tournament h3').evaluateAll(e => e.map(x => x.innerText))
+await p3.goto(BASE + '/torneios-abertos', { waitUntil: 'domcontentloaded' })
+await p3.waitForTimeout(2500)
+const listTitles = await p3.locator("#tournaments h3, .tournament h3").evaluateAll(e => e.map(x => x.innerText))
+log('home:', JSON.stringify(homeTitles))
+log('lista:', JSON.stringify(listTitles))
+const missing = homeTitles.filter(t => !listTitles.some(l => l.includes(t)))
+log('na home mas nao na lista:', JSON.stringify(missing))
+
+log('\n=== HTTP >=400 ===')
+log(httpErrors.length ? httpErrors.join('\n') : 'nenhum')
+await browser.close()

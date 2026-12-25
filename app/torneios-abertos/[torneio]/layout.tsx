@@ -4,6 +4,7 @@ import './responsive.css'
 import redirectTournment from './redirect'
 import { redirect } from 'next/navigation'
 import { slugToTitle } from '@/lib/torneio-slug'
+import { formatarDataDoTorneio, formatarHoraDoTorneio } from '@/lib/data-torneio'
 
 import { getSupabaseAdmin } from '@/lib/supabase'
 import classifyTime from '@/lib/classifyTime'
@@ -18,17 +19,11 @@ export default async function layoutTorneio({children, params}: {children: React
         redirect('/torneios-abertos')
     }
 
-    const dateInscri = tournment.date_inscri.toLocaleDateString('pt-BR')
-    const timeInscri = tournment.date_inscri.toLocaleTimeString('pt-BR', {
-        hour: '2-digit',
-        minute: '2-digit'
-    })
+    const dateInscri = formatarDataDoTorneio(tournment.date_inscri)
+    const timeInscri = formatarHoraDoTorneio(tournment.date_inscri)
 
-    const dateEvent = tournment.date_event.toLocaleDateString('pt-BR')
-    const timeEvent = tournment.date_event.toLocaleTimeString('pt-BR', {
-        hour: '2-digit',
-        minute: '2-digit'
-    })
+    const dateEvent = formatarDataDoTorneio(tournment.date_event)
+    const timeEvent = formatarHoraDoTorneio(tournment.date_event)
 
 
    

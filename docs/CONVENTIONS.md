@@ -180,8 +180,8 @@ O formato 2 é o melhor e o que se deve preferir em código novo.
   mudança de markup quebra a lógica **sem erro de tipo**. Em código novo, use
   estado React.
 - **Não execute efeito colateral no corpo do componente.** `window.location.href`
-  durante o render existe em `individual.tsx:98-100` e
-  `adicionar-torneio/form/form.tsx:178-180`; o correto é `useEffect`.
+  durante o render existe em `individual.tsx:98-100`; o correto é `useEffect`
+  (foi o que `adicionar-torneio/form/form.tsx` passou a fazer em 2026-12-25).
 - **`key`** deve ser estável; o projeto às vezes usa o índice do `map`
   (`app/page.tsx:207-208`). Aceitável para listas estáticas, não para listas que
   reordenam.

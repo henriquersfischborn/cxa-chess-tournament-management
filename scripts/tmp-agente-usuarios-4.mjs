@@ -1,0 +1,21 @@
+import { chromium } from 'playwright'
+
+const browser = await chromium.launch({ channel: 'chrome' })
+const ctx = await browser.newContext({ locale: 'pt-BR' })
+const page = await ctx.newPage()
+page.on('console', m => console.log('[' + m.type() + ']', m.text().slice(0, 200)))
+page.on('response', r => { if (r.request().method() === 'POST' || r.status() >= 400) console.log('[http]', r.status(), r.request().method(), r.url()) })
+
+await page.goto('http://localhost:3100/cadastro', { waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+await page.evaluate(() => { const e = document.querySelector('#email'); e.type = 'text' })
+await page.fill('#email', 'nao-e-email')
+await page.fill('#password', 'teste12345')
+console.log('tipo do input antes do submit:', await page.getAttribute('#email', 'type'))
+await page.click('button.button.red')
+await page.waitForTimeout(6000)
+console.log('url:', page.url())
+console.log('type depois:', await page.getAttribute('#email', 'type').catch(() => 'n/a'))
+console.log('body:', (await page.locator('body').innerText()).replace(/\n+/g, ' | ').slice(0, 700))
+await page.screenshot({ path: 'screenshots/agente-usuarios/cadastro-email-invalido.png', fullPage: true })
+await browser.close()

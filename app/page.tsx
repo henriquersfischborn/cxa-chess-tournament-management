@@ -6,6 +6,7 @@ import { auth } from "@/auth";
 import db from "@/lib/db";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { titleToSlug } from "@/lib/torneio-slug";
+import { formatarDataDoTorneio, formatarHoraDoTorneio, agoraDoTorneio } from "@/lib/data-torneio";
 
 
 export default async function Home() {
@@ -15,7 +16,8 @@ export default async function Home() {
   const isMobile = /mobile|android|iphone|ipad/i.test(userAgent) // faz uma pesquisa na string de tudo que pode indicar ser mobile
   // usar o isMobile para chamar o número de torneios iniciais necessários, mudar essa diferenciação depois, atualmente se está usando display none pelo css 
 
-  const dateNow = new Date()
+  // "Agora" na convenção das datas do torneio (hora de parede de Araranguá).
+  const dateNow = agoraDoTorneio()
 
   const tournments = await db.torneio.findMany({
         // where: {id: 1},
@@ -132,17 +134,11 @@ export default async function Home() {
 
         {tournments.length > 0 ? tournments.map((tournment, i) => {
           
-              const dateInscri = tournment.date_inscri.toLocaleDateString('pt-BR')
-              const timeInscri = tournment.date_inscri.toLocaleTimeString('pt-BR', {
-                  hour: '2-digit',
-                  minute: '2-digit'
-              })
-          
-              const dateEvent = tournment.date_event.toLocaleDateString('pt-BR')
-              const timeEvent = tournment.date_event.toLocaleTimeString('pt-BR', {
-                  hour: '2-digit',
-                  minute: '2-digit'
-              })
+              const dateInscri = formatarDataDoTorneio(tournment.date_inscri)
+              const timeInscri = formatarHoraDoTorneio(tournment.date_inscri)
+
+              const dateEvent = formatarDataDoTorneio(tournment.date_event)
+              const timeEvent = formatarHoraDoTorneio(tournment.date_event)
           
               const times = {
                   digital: {

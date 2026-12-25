@@ -5,13 +5,20 @@ import db from '@/lib/db'
 import classifyTime from '@/lib/classifyTime'
 import TournamentsList, { type TournamentListItem } from './tournaments-list'
 import { titleToSlug } from '@/lib/torneio-slug'
+import {
+    agoraDoTorneio,
+    anoDoTorneio,
+    formatarDataDoTorneio,
+    mesDoTorneio
+} from '@/lib/data-torneio'
 
 const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
 
 const formatTime = (time: number, plus: number) => `${time} + ${plus}`
 
 export default async function OpenTournments() {
-    const dateNow = new Date()
+    // "Agora" na convenção das datas do torneio (hora de parede de Araranguá).
+    const dateNow = agoraDoTorneio()
 
     const [tournments, supabaseAdmin] = await Promise.all([
         db.torneio.findMany({
@@ -71,10 +78,10 @@ export default async function OpenTournments() {
         list.push({
             slug,
             title: tournment.title,
-            inscriptionDate: tournment.date_inscri.toLocaleDateString('pt-BR'),
-            eventDate: tournment.date_event.toLocaleDateString('pt-BR'),
-            eventYear: tournment.date_event.getFullYear(),
-            eventMonth: tournment.date_event.getMonth(),
+            inscriptionDate: formatarDataDoTorneio(tournment.date_inscri),
+            eventDate: formatarDataDoTorneio(tournment.date_event),
+            eventYear: anoDoTorneio(tournment.date_event),
+            eventMonth: mesDoTorneio(tournment.date_event),
             timeLabel,
             local: tournment.local,
             localLink: tournment.local_link ?? '#',

@@ -2,6 +2,7 @@
 
 import { requireAdmin, UnauthorizedError } from "@/lib/auth-guard"
 import db from "@/lib/db"
+import { lerDataEHora } from "@/lib/data-torneio"
 import { getSupabaseAdmin } from "@/lib/supabase"
 import { NewTournment } from "@/lib/types"
 import { sincronizarCategorias, type DivisaoDoFormulario } from "./sincronizar-categorias"
@@ -94,15 +95,15 @@ export default async function addTournmentForm(prev: NewTournment, formdata: For
     const dataDates = formdata.getAll('borndate') as string[]
     const dataHours = formdata.getAll('hour') as string[]
 
+    // Hora de parede de Araranguá, sem depender do fuso do processo — ver
+    // `lib/data-torneio.ts`. Antes daqui saía `new Date(ano, mes - 1, ...)`, que
+    // gravava três horas de diferença sempre que o servidor não rodava em UTC.
+    const date_e = lerDataEHora(dataDates[0], dataHours[0])
+    const date_i = lerDataEHora(dataDates[1], dataHours[1])
 
-    const [d_e, m_e, y_e] = dataDates[0].split('/').map(Number)
-    const [h_e, mi_e] = dataHours[0].split(':').map(Number)
-
-    const [d_i, m_i, y_i] = dataDates[1].split('/').map(Number)
-    const [h_i, mi_i] = dataHours[1].split(':').map(Number)
-
-    const date_e = new Date(y_e, m_e - 1, d_e, h_e, mi_e)
-    const date_i = new Date(y_i, m_i - 1, d_i, h_i, mi_i)
+    if (!date_e || !date_i) {
+        return { message: 'Confira as datas e os horários do evento e do encerramento das inscrições.' }
+    }
 
 
     const emails = JSON.parse(String(formdata.get('emails'))) as string[]

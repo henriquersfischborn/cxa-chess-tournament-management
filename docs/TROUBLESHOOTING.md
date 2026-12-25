@@ -19,6 +19,7 @@
 | Comprovante não aparece / não sobe | [§9](#9-comprovante-não-sobe-ou-não-aparece) |
 | Inscrição aceita jogador duplicado | [§10](#10-inscrição-duplicada-passa) |
 | Admin perdeu o acesso ao painel (redireciona ou mostra erro) | [§11](#11-ninguém-consegue-entrar-no-gerenciamento) |
+| "Adicionar torneio" dá erro / a tela some / nada é gravado | [§14](#14-adicionar-torneio-dá-erro-e-a-tela-some) |
 | Build da Vercel falha | [§12](#12-build-falha-na-vercel) |
 | Login só falha no build de produção ("Erro desconhecido") | [§13](#13-login-cai-em-erro-desconhecido-em-build-de-produção) |
 
@@ -386,7 +387,44 @@ aceitar qualquer cabeçalho `Host`. Ver
 
 ---
 
-## 14. Como investigar o que não está aqui
+## 14. "Adicionar torneio" dá erro e a tela some
+
+**Sintoma.** No envio do formulário de criação de torneio aparecem a logo e
+"Algo deu errado" (a tela de `app/error.tsx`, que usa o mesmo CSS da 404 — por
+isso é comum descrever o sintoma como "caiu na página 404"), ou então o clique
+volta ao normal sem nenhuma mensagem — e nenhum torneio aparece na lista.
+
+**Causas, em ordem de probabilidade:**
+
+1. **Arquivos grandes.** A função da Vercel recusa corpo acima de ~4,5 MB antes
+   de a action rodar, então **nada** é gravado e não há log dela. Desde
+   2026-12-25 o formulário soma os três anexos e bloqueia acima de 4 MB, com
+   mensagem — se o aviso aparecer, é esta a causa. Detalhes em
+   [`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md#k17-corpo-da-requisição-acima-de-45-mb-falha-sem-mensagem-confirmado-no-formulário-de-torneio).
+2. **Aba aberta antes de um deploy.** O hash da Server Action muda a cada build
+   e a página velha pede uma action que não existe mais (§3). Desde 2026-12-25 a
+   tela mostra "Página desatualizada — recarregue com Ctrl+Shift+R".
+3. **Título repetido.** `torneio.title` é `UNIQUE`; até 2026-12-25 a violação
+   derrubava a tela. Hoje aparece "Já existe um torneio com esse título".
+4. **Divisão sem categoria.** O JSON `divisions` que o formulário envia só
+   carrega divisões que receberam categoria; o servidor recusa divisão vazia com
+   mensagem na tela.
+
+**Como confirmar.** Se o log da Vercel **não** tem nenhuma linha da action, a
+requisição nunca chegou (causa 1 ou 2). Se tem
+`[adicionar-torneio] falha ao gravar o torneio` seguida de
+`PrismaClientKnownRequestError`, é a causa 3 ou um erro de banco — o texto real
+está no log; a tela mostra só a mensagem amigável.
+
+**O que já está garantido (não desfaça).** A action devolve `{ message }` para
+toda falha de negócio e o formulário exibe; gravação é transação (não sobra
+torneio sem divisão); e `form.tsx` traduz falha de transporte. A regra existe
+porque uma exceção não tratada dentro de uma Server Action não tem onde ser
+capturada no cliente — o Next troca a tela inteira pela página de erro.
+
+---
+
+## 15. Como investigar o que não está aqui
 
 1. **Reproduza com o mínimo de dados.** Use `node scripts/inspect-data.js` para
    ver o estado real (é somente leitura).

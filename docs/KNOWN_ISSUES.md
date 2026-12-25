@@ -14,13 +14,13 @@
 | --- | --- | --- |
 | **Crítica** | dado errado sai do sistema, ou a rede de segurança não existe | K2 (K1, K3, K4 e K36 resolvidos) |
 | **Alta** | funcionalidade principal falha em produção ou pode causar perda de acesso a dados | K5–K11 |
-| **Média** | comportamento incorreto em cenário real, com contorno manual | K12–K20.1, K31, K33–K34 |
+| **Média** | comportamento incorreto em cenário real, com contorno manual | K12–K20.1, K31, K33–K34, K37 |
 | **Baixa** | dívida técnica, código morto, inconsistência cosmética | K21–K30, K35 |
 
 > **Resolvidos:** K1 (configuração do Vitest), K3 e K4 (exportação do Swiss
-> Manager), K32 (colunas de nome no TXT) e K36 (a suíte de integração apagava o
-> `public`). Continuam no documento para registrar o que era e como foi
-> corrigido.
+> Manager), K32 (colunas de nome no TXT), K36 (a suíte de integração apagava o
+> `public`) e K37 (data e hora do torneio dependiam do fuso do processo).
+> Continuam no documento para registrar o que era e como foi corrigido.
 
 ---
 
@@ -355,8 +355,9 @@ nesses arquivos, não em tarefa separada.
 
 ### K16. `window.location.href` executado durante o render
 
-**Evidência.** `individual.tsx:96-100` e
-`adicionar-torneio/form/form.tsx:178-180`.
+**Evidência.** `individual.tsx:96-100`; em
+`adicionar-torneio/form/form.tsx` isso foi **corrigido em 2026-12-25** (a
+navegação passou para um `useEffect`).
 
 **Impacto.** Efeito colateral em render pode disparar duas vezes, atrapalhar o
 modo estrito do React e navegar no meio da renderização.
@@ -370,19 +371,31 @@ navegar.
 **Encaminhamento.** Mover para `useEffect` e guardar o índice
 (`const destino = state.message?.[1]; if (destino) …`).
 
-### K17. Comprovante entre 10 e 20 MB pode falhar (hipótese)
+### K17. Corpo da requisição acima de ~4,5 MB falha sem mensagem (confirmado no formulário de torneio)
 
-**Evidência.** `next.config.ts` eleva `serverActions.bodySizeLimit` para `20mb`.
-`proxy.ts` intercepta `/torneios-abertos/:path*`, e o Next bufferiza o corpo no
-proxy com limite padrão de **10 MB** (`experimental.proxyClientMaxBodySize`, ver
-`node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/proxyClientMaxBodySize.md`).
+**Evidência.** `next.config.ts` eleva `serverActions.bodySizeLimit` para `20mb`,
+mas esse número **não vale em produção**: a função da Vercel recusa corpo acima
+de ~4,5 MB antes de a action rodar, e `proxy.ts` só bufferiza 10 MB
+(`experimental.proxyClientMaxBodySize`, ver
+`node_modules/next/dist/docs/app/api-reference/config/next-config-js/proxyClientMaxBodySize.md`).
+Acima disso o corpo chega truncado ou nem chega.
 
-**Impacto.** **Hipótese não reproduzida.** Se confirmada, arquivo entre 10 e
-20 MB falha sem mensagem clara — o log do proxy avisa, o usuário não.
+**Impacto.** Confirmado em 2026-12-25: o envio de "Adicionar torneio" com
+arquivos anexados no site publicado não gravou **nenhuma** linha em `torneio` —
+a action não chegou a executar. Como o formulário não tratava falha de
+transporte, o administrador não recebia explicação (o clique voltava ao normal)
+e, quando a action chegava a lançar, a tela era a de `app/error.tsx` — que usa o
+mesmo CSS da 404.
 
-**Encaminhamento.** Testar upload de 12 MB em produção e em `npm run dev`.
-Se reproduzir, elevar `proxyClientMaxBodySize` ou reduzir o limite aceito em
-`lib/comprovante.ts`.
+**Tratamento aplicado (2026-12-25).** `adicionar-torneio/form/form.tsx` passou a
+somar os três arquivos e a bloquear o envio acima de **4 MB** com mensagem, além
+de traduzir falha de transporte ("página desatualizada" / "reduza o tamanho dos
+arquivos").
+
+**Continua aberto.** O formulário público de inscrição ainda aceita comprovante
+de até **20 MB** (`lib/comprovante.ts:36`), então o mesmo limite da Vercel pode
+derrubar uma inscrição com foto grande. Decidir o teto real (imagem legível vs.
+limite da hospedagem) antes de mudar: é decisão de produto, não de código.
 
 ### K18. Rate limit em memória, por instância
 
@@ -443,6 +456,39 @@ enviados. O sintoma aparece depois, como "o regulamento não abre para ninguém"
 **Encaminhamento.** Tratar o erro como em `submit-inscription.ts:302-329`:
 mensagem específica dizendo qual arquivo falhou (não precisa desfazer o torneio,
 que já é válido).
+
+**Estado (2026-12-25).** Resolvido na **criação**: `adicionar-torneio/form/action.ts`
+lê o `error` de cada upload e devolve `{ message: 'Sucesso', warning }`, que a
+tela mostra. Continua aberto no **formulário de edição**
+(`[torneio]/editar/form/action.ts`), que ainda descarta o erro.
+
+### K37. Data e hora do torneio dependiam do fuso do processo
+
+**Evidência.** `date_event` e `date_inscri` são `timestamptz`, mas a hora
+digitada no formulário era montada com `new Date(ano, mes - 1, dia, horas,
+minutos)` — em `adicionar-torneio/form/action.ts:39-70` e em
+`[torneio]/editar/form/action.ts:98-105`. Essa chamada interpreta a hora no fuso
+**do processo**, e a exibição (`toLocaleTimeString('pt-BR')`) também: o servidor
+local roda em `America/Sao_Paulo` e a Vercel em UTC.
+
+**Impacto.** A mesma hora digitada era gravada com três horas de diferença
+dependendo de onde o código rodava. O sintoma visível: a lista de
+`/gerenciamento/torneios` mostrava uma hora que não era a do torneio, e o
+formulário de edição (que roda no navegador, em `America/Sao_Paulo`) mostrava
+outra para o mesmo torneio. O prazo de inscrição também fechava três horas antes
+em servidor UTC, porque era comparado com `new Date()`.
+
+**Encaminhamento/Estado (2026-12-25).** Resolvido: a hora digitada é hora de
+parede de Araranguá, gravada sem deslocamento e exibida pela mesma convenção, em
+[`lib/data-torneio.ts`](../lib/data-torneio.ts) — `lerDataEHora` (gravação),
+`formatarDataDoTorneio`/`formatarHoraDoTorneio` (exibição) e `agoraDoTorneio`
+(comparação com o prazo). Regra registrada em
+[`DATABASE.md`](./DATABASE.md#8-convenções-ao-mexer-no-banco), item 9.
+
+**Atenção ao dado antigo.** Linhas gravadas antes da correção carregam a hora
+que o processo escreveu na época, que pode não ser a hora real do torneio. Como
+agora a tela mostra exatamente o valor guardado, corrigir é digitar a hora certa
+em "Editar informações" e salvar.
 
 ### K31. O formulário aparece para torneio encerrado
 

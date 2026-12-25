@@ -8,6 +8,7 @@ import CategorieArea from './categories/catArea'
 import { NewTournment, Tournment } from '@/lib/types'
 import { verifyEmail } from '@/app/(auth)/cadastro/form/verify-types'
 import InputHour from '@/components/ui/input-hour'
+import { formatarDataDoTorneio, formatarHoraDoTorneio } from '@/lib/data-torneio'
 
 type Division = {
     name: string,
@@ -16,17 +17,14 @@ type Division = {
 }
 
 export default function AddTournmentForm({times, tournment, defaultDivisions, defaultEmails}: {defaultEmails: string[], defaultDivisions: Division[], tournment: Tournment, times?: {time: number, plus: number}[]}) {
-    const dateInscri = tournment.date_inscri.toLocaleDateString('pt-BR')
-    const timeInscri = tournment.date_inscri.toLocaleTimeString('pt-BR', {
-        hour: '2-digit',
-        minute: '2-digit'
-    })
+    // Aqui as datas vêm do banco e aparecem nos campos. Formatadas pela mesma
+    // convenção usada na gravação (hora de parede), senão o valor salvo volta
+    // três horas diferente para quem está editando.
+    const dateInscri = formatarDataDoTorneio(tournment.date_inscri)
+    const timeInscri = formatarHoraDoTorneio(tournment.date_inscri)
 
-    const dateEvent = tournment.date_event.toLocaleDateString('pt-BR')
-    const timeEvent = tournment.date_event.toLocaleTimeString('pt-BR', {
-        hour: '2-digit',
-        minute: '2-digit'
-    })
+    const dateEvent = formatarDataDoTorneio(tournment.date_event)
+    const timeEvent = formatarHoraDoTorneio(tournment.date_event)
     
     
     const initialValue: NewTournment = {}
@@ -173,15 +171,29 @@ export default function AddTournmentForm({times, tournment, defaultDivisions, de
         }
     }
 
-    const [errorHour, setErrorHour] = useState<boolean>(false)
-    function hourBlur(input: HTMLInputElement) {
-        completeBlur()
+    // Um horário por campo, porque a mensagem de erro é do próprio campo: um
+    // horário inválido não pode ser "limpo" pelo blur do outro.
+    const [horasInvalidas, setHorasInvalidas] = useState({evento: false, inscri: false})
+    const algumHorarioInvalido = horasInvalidas.evento || horasInvalidas.inscri
 
-        if (input.value.split('').length != 5) {
-            setErrorHour(true)
-        } else {
-            setErrorHour(false)
-        }
+    /**
+     * O campo de hora só "puxa" a hora para a atual quando a data que o
+     * acompanha é hoje (ou ainda está vazia) — mesma regra do formulário de
+     * adicionar torneio.
+     */
+    function dataDaHoraEhHoje(indice: number): boolean {
+        const data = Array.from(document.querySelectorAll('.input-date'))[indice]
+
+        if (!(data instanceof HTMLInputElement)) return false
+        if (data.value.trim() == '') return true
+
+        return data.value == new Date().toLocaleDateString('pt-BR')
+    }
+
+    function hourBlur(input: HTMLInputElement, campo: 'evento' | 'inscri') {
+        setHorasInvalidas(prev => ({...prev, [campo]: input.value.split('').length != 5}))
+
+        completeBlur()
     }
     
 
@@ -248,7 +260,7 @@ export default function AddTournmentForm({times, tournment, defaultDivisions, de
     }
 
 
-    console.log(!(divisions.length > 0) , !txtNeed , errorCategories , errorLocal , errorHour)
+    console.log(!(divisions.length > 0) , !txtNeed , errorCategories , errorLocal , algumHorarioInvalido)
 
     return (
         <>
@@ -330,7 +342,7 @@ export default function AddTournmentForm({times, tournment, defaultDivisions, de
                         </div>
                         <div style={{width: '35%'}}>
                             <label htmlFor="hour">Hora: <p className='ast'>*</p></label>
-                            <InputHour defaultValue={timeEvent} blur={hourBlur}/>
+                            <InputHour defaultValue={timeEvent} blur={(input) => hourBlur(input, 'evento')} now={() => dataDaHoraEhHoje(0)}/>
                         </div>
                         <div style={{width: '40%'}}>
                             <label >Data de encerramento das inscrições: <p className='ast'>*</p></label>
@@ -340,7 +352,7 @@ export default function AddTournmentForm({times, tournment, defaultDivisions, de
                         </div>
                         <div style={{width: '35%'}}>
                             <label htmlFor="hour">Hora: <p className='ast'>*</p></label>
-                            <InputHour defaultValue={timeInscri} blur={hourBlur}/>
+                            <InputHour defaultValue={timeInscri} blur={(input) => hourBlur(input, 'inscri')} now={() => dataDaHoraEhHoje(1)}/>
                             
                         </div>
                     </div>
@@ -593,7 +605,7 @@ export default function AddTournmentForm({times, tournment, defaultDivisions, de
                                 }
                             }
                             
-                        }} className={`button red big ${!(divisions.length > 0) || !txtNeed || errorCategories || errorLocal || errorHour ? 'disableDiv' : ''}`} >Atualizar informações</button>
+                        }} className={`button red big ${!(divisions.length > 0) || !txtNeed || errorCategories || errorLocal || algumHorarioInvalido ? 'disableDiv' : ''}`} >Atualizar informações</button>
                     </div>
                 </div>
             </Form> 

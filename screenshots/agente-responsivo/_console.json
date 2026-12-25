@@ -1,0 +1,107 @@
+[
+ {
+  "page": "home@390",
+  "type": "error",
+  "text": "Each child in a list should have a unique \"key\" prop.%s%s See https://react.dev/link/warning-keys for more information. \n\nCheck the top-level render call using <div>. "
+ },
+ {
+  "page": "home@390",
+  "type": "error",
+  "text": "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. 0"
+ },
+ {
+  "page": "home@390",
+  "type": "error",
+  "text": "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. 1"
+ },
+ {
+  "page": "home@390",
+  "type": "error",
+  "text": "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. 2"
+ },
+ {
+  "page": "home@390",
+  "type": "error",
+  "text": "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. 3"
+ },
+ {
+  "page": "ger-adicionar-torneio@390",
+  "type": "error",
+  "text": "You provided a `value` prop to a form field without an `onChange` handler. This will render a read-only field. If the field should be mutable use `defaultValue`. Otherwise, set either `onChange` or `readOnly`."
+ },
+ {
+  "page": "ger-adicionar-torneio@390",
+  "type": "error",
+  "text": "You provided a `value` prop to a form field without an `onChange` handler. This will render a read-only field. If the field should be mutable use `defaultValue`. Otherwise, set either `onChange` or `readOnly`."
+ },
+ {
+  "page": "home@768",
+  "type": "error",
+  "text": "Each child in a list should have a unique \"key\" prop.%s%s See https://react.dev/link/warning-keys for more information. \n\nCheck the top-level render call using <div>. "
+ },
+ {
+  "page": "home@768",
+  "type": "error",
+  "text": "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. 0"
+ },
+ {
+  "page": "home@768",
+  "type": "error",
+  "text": "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. 1"
+ },
+ {
+  "page": "home@768",
+  "type": "error",
+  "text": "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. 2"
+ },
+ {
+  "page": "home@768",
+  "type": "error",
+  "text": "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. 3"
+ },
+ {
+  "page": "ger-adicionar-torneio@768",
+  "type": "error",
+  "text": "You provided a `value` prop to a form field without an `onChange` handler. This will render a read-only field. If the field should be mutable use `defaultValue`. Otherwise, set either `onChange` or `readOnly`."
+ },
+ {
+  "page": "ger-adicionar-torneio@768",
+  "type": "error",
+  "text": "You provided a `value` prop to a form field without an `onChange` handler. This will render a read-only field. If the field should be mutable use `defaultValue`. Otherwise, set either `onChange` or `readOnly`."
+ },
+ {
+  "page": "home@1440",
+  "type": "error",
+  "text": "Each child in a list should have a unique \"key\" prop.%s%s See https://react.dev/link/warning-keys for more information. \n\nCheck the top-level render call using <div>. "
+ },
+ {
+  "page": "home@1440",
+  "type": "error",
+  "text": "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. 0"
+ },
+ {
+  "page": "home@1440",
+  "type": "error",
+  "text": "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. 1"
+ },
+ {
+  "page": "home@1440",
+  "type": "error",
+  "text": "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. 2"
+ },
+ {
+  "page": "home@1440",
+  "type": "error",
+  "text": "Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version. 3"
+ },
+ {
+  "page": "ger-adicionar-torneio@1440",
+  "type": "error",
+  "text": "You provided a `value` prop to a form field without an `onChange` handler. This will render a read-only field. If the field should be mutable use `defaultValue`. Otherwise, set either `onChange` or `readOnly`."
+ },
+ {
+  "page": "ger-adicionar-torneio@1440",
+  "type": "error",
+  "text": "You provided a `value` prop to a form field without an `onChange` handler. This will render a read-only field. If the field should be mutable use `defaultValue`. Otherwise, set either `onChange` or `readOnly`."
+ }
+]

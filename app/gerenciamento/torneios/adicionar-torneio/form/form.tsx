@@ -2,7 +2,7 @@
 
 import InputDate from '@/components/ui/input-date'
 import Form from 'next/form'
-import { useActionState, useState } from 'react'
+import { useActionState, useEffect, useState } from 'react'
 import addTournmentForm from './action'
 import CategorieArea from './categories/catArea'
 import { NewTournment } from '@/lib/types'
@@ -15,9 +15,70 @@ type Division = {
     genre: string
 }
 
+/**
+ * A action já devolve mensagem para toda falha de negócio. O que sobra para o
+ * `catch` é falha de **transporte**: aba aberta antes de um deploy (o hash da
+ * action muda a cada build), rede caindo ou corpo grande demais. Nesses casos o
+ * React não entrega estado nenhum ao formulário — antes, o clique simplesmente
+ * voltava ao normal sem explicar nada.
+ */
+async function enviarFormulario(prev: NewTournment, formdata: FormData): Promise<NewTournment> {
+    try {
+        return await addTournmentForm(prev, formdata)
+    } catch (error) {
+        const mensagem = error instanceof Error ? error.message : String(error)
+
+        if (/server action/i.test(mensagem) || /not found on the server/i.test(mensagem)) {
+            return { message: 'Página desatualizada — recarregue com Ctrl+Shift+R e envie de novo.' }
+        }
+
+        return {
+            message:
+                'Não foi possível enviar o formulário. Se você anexou arquivos, confira o tamanho ' +
+                `(o envio aceita até ${LIMITE_ARQUIVOS_MB} MB no total) e tente de novo.`
+        }
+    }
+}
+
+/**
+ * Teto do **total** dos três arquivos do formulário.
+ *
+ * `next.config.ts` pede 20 MB, mas esse número não vale em produção: a função
+ * da Vercel recusa corpo acima de 4,5 MB antes de chegar na action, e o
+ * `proxy.ts` (que casa `/gerenciamento/:path*`) só bufferiza 10 MB por padrão —
+ * acima disso o corpo chega truncado. Nos dois casos a action nunca roda e o
+ * administrador não vê explicação nenhuma. Por isso o limite é conferido aqui,
+ * com 4 MB, e a mensagem aparece antes do envio.
+ */
+const LIMITE_ARQUIVOS_MB = 4
+const LIMITE_ARQUIVOS_BYTES = LIMITE_ARQUIVOS_MB * 1024 * 1024
+
+/** Soma dos arquivos já escolhidos nos três campos de upload. */
+function tamanhoDosArquivos(): number {
+    return ['input-folder', 'input-reg', 'input-qr'].reduce((soma, id) => {
+        const elemento = document.getElementById(id)
+
+        if (!(elemento instanceof HTMLInputElement)) return soma
+
+        return soma + (elemento.files?.[0]?.size ?? 0)
+    }, 0)
+}
+
 export default function AddTournmentForm({times}: {times?: {time: number, plus: number}[]}) {
     const initialValue: NewTournment = {}
-    const [state, formAction] = useActionState(addTournmentForm, initialValue)
+    const [state, formAction, isPending] = useActionState(enviarFormulario, initialValue)
+
+    // Navegação depois do render, e não durante: mexer em `window.location.href`
+    // no corpo do componente dispara efeito colateral a cada renderização.
+    //
+    // Continua sendo navegação "dura" de propósito: `router.push()` aqui vira
+    // navegação suave e a lista abre sem o CSS dela
+    // ([`TROUBLESHOOTING.md`](../../../../../docs/TROUBLESHOOTING.md), §4).
+    useEffect(() => {
+        if (state.message === 'Sucesso' && !state.warning) {
+            window.location.href = '/gerenciamento/torneios'
+        }
+    }, [state])
 
     const [errorCategories, setErrorCategories] = useState<boolean>(false)
 
@@ -42,6 +103,23 @@ export default function AddTournmentForm({times}: {times?: {time: number, plus: 
     const [nameReg, setNameReg] = useState<string>('')
     const [nameQr, setNameQr] = useState<string>('')
 
+    const [errorArquivos, setErrorArquivos] = useState<string>('')
+
+    function conferirTamanhoDosArquivos() {
+        const total = tamanhoDosArquivos()
+
+        if (total > LIMITE_ARQUIVOS_BYTES) {
+            const megas = (total / (1024 * 1024)).toFixed(1)
+
+            setErrorArquivos(
+                `Os arquivos somam ${megas} MB e o envio aceita até ${LIMITE_ARQUIVOS_MB} MB no total. ` +
+                'Reduza o cartaz/regulamento e anexe de novo.'
+            )
+        } else {
+            setErrorArquivos('')
+        }
+    }
+
     function uploadFile(file: string, qr?: boolean) {
         const fileName = String(file.split('\\').at(-1))
         const extension = fileName.split('.').at(-1)
@@ -55,6 +133,8 @@ export default function AddTournmentForm({times}: {times?: {time: number, plus: 
                 setNameFolder(fileName)
             }
         }
+
+        conferirTamanhoDosArquivos()
     }
 
     
@@ -162,22 +242,33 @@ export default function AddTournmentForm({times}: {times?: {time: number, plus: 
         }
     }
 
-    const [errorHour, setErrorHour] = useState<boolean>(false)
-    function hourBlur(input: HTMLInputElement) {
+    // Um horário por campo, porque a mensagem de erro é do próprio campo: um
+    // horário inválido não pode ser "limpo" pelo blur do outro.
+    const [horasInvalidas, setHorasInvalidas] = useState({evento: false, inscri: false})
+    const algumHorarioInvalido = horasInvalidas.evento || horasInvalidas.inscri
+
+    /**
+     * O campo de hora só "puxa" a hora para a atual quando a data que o
+     * acompanha é hoje (ou ainda está vazia). Sem isso, marcar 09:00 num
+     * torneio de dezembro viraria 15:00 só porque agora são 15:00.
+     */
+    function dataDaHoraEhHoje(indice: number): boolean {
+        const data = Array.from(document.querySelectorAll('.input-date'))[indice]
+
+        if (!(data instanceof HTMLInputElement)) return false
+        if (data.value.trim() == '') return true
+
+        return data.value == new Date().toLocaleDateString('pt-BR')
+    }
+
+    function hourBlur(input: HTMLInputElement, campo: 'evento' | 'inscri') {
+        setHorasInvalidas(prev => ({...prev, [campo]: input.value.split('').length != 5}))
+
         completeBlur()
-
-        if (input.value.split('').length != 5) {
-            setErrorHour(true)
-        } else {
-            setErrorHour(false)
-        }
     }
-    
 
 
-    if (state.message && state.message == 'Sucesso') {
-        window.location.href = '/gerenciamento/torneios'
-    }
+
 
 
 
@@ -248,6 +339,17 @@ export default function AddTournmentForm({times}: {times?: {time: number, plus: 
                     <div className='form' style={{width: '100%'}}>
                     <h1>Adicionar torneio</h1>
                     <p style={{width: '100%'}} className='error'>Preencha todos os campos obrigatórios (*)</p>
+                    {state.message && state.message != 'Sucesso' ? (
+                        <p style={{width: '100%'}} className='error'>{state.message}</p>
+                    ) : ('')}
+                    {state.warning ? (
+                        <p style={{width: '100%'}} className='obs'>{state.warning}</p>
+                    ) : ('')}
+                    {state.warning ? (
+                        <a href='/gerenciamento/torneios' className='button black' style={{alignSelf: 'flex-start'}}>
+                            Ir para a lista de torneios
+                        </a>
+                    ) : ('')}
                         <div style={{width: 'calc(50% - 15px)'}}>
                             <label htmlFor="title">Título: <p className='ast'>*</p></label>
                             <input type="text" name='title' className='needed' onBlur={completeBlur}/>
@@ -316,7 +418,7 @@ export default function AddTournmentForm({times}: {times?: {time: number, plus: 
                         </div>
                         <div style={{width: '35%'}}>
                             <label htmlFor="hour">Hora: <p className='ast'>*</p></label>
-                            <InputHour blur={hourBlur}/>
+                            <InputHour blur={(input) => hourBlur(input, 'evento')} now={() => dataDaHoraEhHoje(0)}/>
                         </div>
                         <div style={{width: '40%'}}>
                             <label >Data de encerramento das inscrições: <p className='ast'>*</p></label>
@@ -326,8 +428,8 @@ export default function AddTournmentForm({times}: {times?: {time: number, plus: 
                         </div>
                         <div style={{width: '35%'}}>
                             <label htmlFor="hour">Hora: <p className='ast'>*</p></label>
-                            <InputHour blur={hourBlur}/>
-                            
+                            <InputHour blur={(input) => hourBlur(input, 'inscri')} now={() => dataDaHoraEhHoje(1)}/>
+
                         </div>
                     </div>
                 </div>
@@ -550,8 +652,12 @@ export default function AddTournmentForm({times}: {times?: {time: number, plus: 
                         {nameReg != '' ? (
                             <p>({nameReg})</p>
                         ) : ('')}
-                        <input onChange={(e) => uploadFile(e.currentTarget.value)} type='file' id='input-reg' name='fileReg' accept='.pdf' hidden={true}/>     
+                        <input onChange={(e) => uploadFile(e.currentTarget.value)} type='file' id='input-reg' name='fileReg' accept='.pdf' hidden={true}/>
                     </div>
+
+                    {errorArquivos != '' ? (
+                        <p className='error' style={{width: '100%'}}>{errorArquivos}</p>
+                    ) : ('')}
 
 
                     <div style={{
@@ -559,7 +665,7 @@ export default function AddTournmentForm({times}: {times?: {time: number, plus: 
                         justifyContent: 'end',
                         flexDirection: 'row',
                     }}>
-                        <button type='submit' className={`button red big ${!(divisions.length > 0) || !txtNeed || errorCategories || errorLocal || errorHour ? 'disableDiv' : ''}`} >Adicionar torneio</button>
+                        <button type='submit' disabled={isPending} className={`button red big ${!(divisions.length > 0) || !txtNeed || errorCategories || errorLocal || algumHorarioInvalido || errorArquivos != '' || isPending ? 'disableDiv' : ''}`} >{isPending ? 'Enviando...' : 'Adicionar torneio'}</button>
                     </div>
                 </div>
             </Form> 
