@@ -6,6 +6,7 @@ import { sendRequestedMessageEmail } from '@/app/api/email/inscription-solicited
 import { auth } from '@/auth'
 import classifyTime from '@/lib/classifyTime'
 import db from '@/lib/db'
+import { agoraDoTorneio } from '@/lib/data-torneio'
 import {
   normalizarGenero,
   validarCategoria,
@@ -165,7 +166,11 @@ export async function submitInscription(
   // A tela esconde o formulário quando o prazo venceu ou o árbitro encerrou, mas
   // esta action é um POST público: sem a checagem aqui, dá para inscrever em
   // torneio encerrado mandando o formulário na mão.
-  const torneioAberto = validarTorneioAberto(category.torneio)
+  //
+  // `agoraDoTorneio()`, e não `new Date()`: `date_inscri` é hora de parede de
+  // Araranguá. Com o instante em UTC o prazo fechava três horas antes e o
+  // jogador ouvia "o prazo terminou" num torneio ainda aberto.
+  const torneioAberto = validarTorneioAberto(category.torneio, agoraDoTorneio())
 
   if (!torneioAberto.ok) return { status: 'error', message: torneioAberto.motivo }
 

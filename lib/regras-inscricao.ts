@@ -190,10 +190,16 @@ export function validarDivisao(params: {
  * Usado **apenas** no cadastro de inscrição nova. A edição de uma inscrição
  * existente não é bloqueada pelo prazo: o jogador precisa continuar podendo
  * corrigir dados de uma inscrição já feita.
+ *
+ * `agora` é **obrigatório** de propósito: `date_inscri` guarda hora de parede de
+ * Araranguá (ver `lib/data-torneio.ts`), então quem chama precisa passar
+ * `agoraDoTorneio()`. Enquanto o padrão era `new Date()`, o prazo era comparado
+ * com o instante em UTC e fechava três horas antes — o jogador via "o prazo de
+ * inscrições deste torneio terminou" num torneio que ainda estava aberto.
  */
 export function validarTorneioAberto(
     torneio: { date_inscri: Date, inscri_closed_by_arbiter: boolean },
-    agora: Date = new Date()
+    agora: Date
 ): Resultado {
     if (torneio.inscri_closed_by_arbiter) {
         return { ok: false, motivo: 'As inscrições deste torneio foram encerradas pelo árbitro.' }

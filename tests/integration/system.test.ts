@@ -211,6 +211,7 @@ import registerAction from '@/app/(auth)/cadastro/form/action'
 import resetPasswordAction from '@/app/(auth)/redefinir-senha/form/action'
 import sendEmailAction from '@/app/(auth)/esqueci-minha-senha/form/action'
 import { titleToSlug, slugToTitle } from '@/lib/torneio-slug'
+import { agoraDoTorneio } from '@/lib/data-torneio'
 import { validarCategoria, validarDivisao, validarTorneioAberto } from '@/lib/regras-inscricao'
 
 /* ------------------------------------------------------------------ *
@@ -752,12 +753,16 @@ describe('4. Criar torneio', () => {
         uuidCategoriaAbsoluta = absoluta.uuid
     })
 
-    it('NÃO impede título duplicado de forma amigável — o banco recusa', async () => {
+    it('título duplicado devolve mensagem amigável, sem derrubar a tela', async () => {
         await addTournmentFormCriar({}, formularioTorneio())
-        global.fetch = vi.fn() as unknown as typeof fetch
 
-        // O `title` é @unique: o segundo create estoura e a action não trata.
-        await expect(addTournmentFormCriar({}, formularioTorneio())).rejects.toThrow()
+        // O `title` é @unique. A action não lança por falha de negócio (uma
+        // exceção não tratada no servidor vira a tela de erro do Next): ela
+        // reconhece o P2002 e devolve `{ message }` para o formulário exibir.
+        const segundo = await addTournmentFormCriar({}, formularioTorneio())
+
+        expect(segundo.message).toMatch(/já existe um torneio com esse título/i)
+        expect(await db.torneio.count()).toBe(1)
     })
 })
 
@@ -1382,12 +1387,15 @@ describe('8. Regras e utilitários', () => {
     })
 
     it('prazo de inscrição: só bloqueia por data vencida ou encerramento manual', () => {
-        const futuro = new Date(Date.now() + 86_400_000)
-        const passado = new Date(Date.now() - 86_400_000)
+        // As datas do torneio são hora de parede (lib/data-torneio.ts), então o
+        // "agora" da comparação também é.
+        const agora = agoraDoTorneio()
+        const futuro = new Date(agora.getTime() + 86_400_000)
+        const passado = new Date(agora.getTime() - 86_400_000)
 
-        expect(validarTorneioAberto({ date_inscri: futuro, inscri_closed_by_arbiter: false }).ok).toBe(true)
-        expect(validarTorneioAberto({ date_inscri: passado, inscri_closed_by_arbiter: false }).ok).toBe(false)
-        expect(validarTorneioAberto({ date_inscri: futuro, inscri_closed_by_arbiter: true }).ok).toBe(false)
+        expect(validarTorneioAberto({ date_inscri: futuro, inscri_closed_by_arbiter: false }, agora).ok).toBe(true)
+        expect(validarTorneioAberto({ date_inscri: passado, inscri_closed_by_arbiter: false }, agora).ok).toBe(false)
+        expect(validarTorneioAberto({ date_inscri: futuro, inscri_closed_by_arbiter: true }, agora).ok).toBe(false)
     })
 })
 

@@ -13,13 +13,14 @@
 | Severidade | Significado | Itens |
 | --- | --- | --- |
 | **Crítica** | dado errado sai do sistema, ou a rede de segurança não existe | K2 (K1, K3, K4 e K36 resolvidos) |
-| **Alta** | funcionalidade principal falha em produção ou pode causar perda de acesso a dados | K5–K11 |
+| **Alta** | funcionalidade principal falha em produção ou pode causar perda de acesso a dados | K5–K11, K38 |
 | **Média** | comportamento incorreto em cenário real, com contorno manual | K12–K20.1, K31, K33–K34, K37 |
 | **Baixa** | dívida técnica, código morto, inconsistência cosmética | K21–K30, K35 |
 
 > **Resolvidos:** K1 (configuração do Vitest), K3 e K4 (exportação do Swiss
 > Manager), K32 (colunas de nome no TXT), K36 (a suíte de integração apagava o
-> `public`) e K37 (data e hora do torneio dependiam do fuso do processo).
+> `public`), K37 (data e hora do torneio dependiam do fuso do processo) e K38
+> (divisão mista gravada como masculina).
 > Continuam no documento para registrar o que era e como foi corrigido.
 
 ---
@@ -288,6 +289,23 @@ em inglês (ver
 **O que continua aberto.** `global-error.tsx` (erro no layout raiz) e
 `loading.tsx` em todos os segmentos.
 
+### K38. (resolvido em 25/12/2026) Divisão mista era gravada como masculina
+
+**Evidência.** `adicionar-torneio/form/action.ts:44-50` (`lerGenero`): o gênero
+chega do formulário como `"Masculino/Feminino"` (rótulo do primeiro rádio, em
+`form.tsx`) e a função testava os prefixos `mascul…`/`femin…` **antes** de
+reconhecer a divisão mista. `"Masculino/Feminino".startsWith('mascul')` é `true`,
+então a divisão era gravada como `masculino`.
+
+**Impacto.** Toda divisão mista ficava restrita ao gênero masculino: a jogadora
+que se inscrevia ouvia "A divisão 'Absoluto' não é do gênero selecionado" e não
+conseguia se inscrever — mesmo o formulário oferecendo a divisão para ela.
+
+**Encaminhamento/Estado.** `lerGenero` reconhece `/` (ou `ambos`) antes dos
+prefixos. Coberto pela suíte de integração ("cria torneio, divisões,
+categorias…", que confere `genre` das divisões no banco, e "recusa categoria de
+gênero incompatível").
+
 ---
 
 ## Média
@@ -484,6 +502,14 @@ parede de Araranguá, gravada sem deslocamento e exibida pela mesma convenção,
 `formatarDataDoTorneio`/`formatarHoraDoTorneio` (exibição) e `agoraDoTorneio`
 (comparação com o prazo). Regra registrada em
 [`DATABASE.md`](./DATABASE.md#8-convenções-ao-mexer-no-banco), item 9.
+
+**O caminho da inscrição também estava afetado.** `validarTorneioAberto`
+(`lib/regras-inscricao.ts`) comparava o prazo com `new Date()`, então quem tentava
+se inscrever num torneio que fechava às 18:00 recebia "O prazo de inscrições
+deste torneio terminou" já a partir das 15:00. O parâmetro `agora` passou a ser
+**obrigatório** (sem valor padrão) e a action passa `agoraDoTorneio()`; há
+regressão em `tests/prazo-inscricao.test.ts`, com o relógio preso em 18:55 UTC
+(15:55 em Araranguá).
 
 **Atenção ao dado antigo.** Linhas gravadas antes da correção carregam a hora
 que o processo escreveu na época, que pode não ser a hora real do torneio. Como

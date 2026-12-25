@@ -44,6 +44,11 @@ function textoOpcional(valor: FormDataEntryValue | null): string | null {
 function lerGenero(genre: FormDataEntryValue | string | undefined) {
     const normalizado = String(genre ?? '').trim().toLowerCase()
 
+    // A divisão mista chega como "Masculino/Feminino" (é o rótulo do primeiro
+    // rádio do formulário). Sem esta checagem antes dos prefixos, ela era gravada
+    // como `masculino` e o jogador do gênero feminino era recusado na inscrição.
+    if (normalizado.includes('/') || normalizado.startsWith('ambos')) return 'ambos'
+
     if (normalizado.startsWith('mascul')) return 'masculino'
     if (normalizado.startsWith('femin')) return 'feminino'
 

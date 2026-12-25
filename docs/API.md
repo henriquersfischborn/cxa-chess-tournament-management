@@ -264,7 +264,10 @@ Ambas se chamam `addTournmentForm` (mesmo nome, arquivos diferentes).
 - **índice 0 = data/hora do evento, índice 1 = encerramento das inscrições**;
 - grava torneio, e-mails, divisões e categorias em **`db.$transaction`** (tudo ou
   nada); título repetido (`UNIQUE` em `torneio.title`) devolve mensagem própria;
-- gênero: normalizado por prefixo (`mascul…`/`femin…`), senão `ambos` — a versão
+- gênero: `Masculino/Feminino` (o rótulo do rádio misto) vira `ambos` **antes** dos
+  prefixos — sem isso a divisão mista era gravada como `masculino` e o jogador do
+  gênero feminino era recusado na inscrição; depois, prefixo `mascul…`/`femin…`,
+  senão `ambos` — a versão
   anterior fazia `toLowerCase()` do texto raspado do DOM e podia gerar valor
   inválido para o enum;
 - valor da categoria: converte `"R$ 30,00"` → `30`;

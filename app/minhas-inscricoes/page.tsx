@@ -3,10 +3,13 @@ import './responsive.css'
 import { auth } from '@/auth'
 import db from '@/lib/db'
 import { getSupabaseAdmin } from '@/lib/supabase'
+import { agoraDoTorneio, formatarDataDoTorneio, formatarHoraDoTorneio } from '@/lib/data-torneio'
 import InscriptionsList, { InscriptionItem } from './inscriptions-list'
 
 export default async function MyInscriptions() {
-    const dateNow = new Date()
+    // "Agora" na convenção das datas do torneio (hora de parede de Araranguá):
+    // com `new Date()` o prazo aparecia vencido três horas antes do horário real.
+    const dateNow = agoraDoTorneio()
     const session = await auth()
 
     const inscri = await db.incricao.findMany({
@@ -79,11 +82,8 @@ export default async function MyInscriptions() {
         // Inscrições sem divisão definida não são exibidas.
         if (!el.divisoes) continue
 
-        const dateInscri = el.torneio.date_inscri.toLocaleDateString('pt-BR')
-        const timeInscri = el.torneio.date_inscri.toLocaleTimeString('pt-BR', {
-            hour: '2-digit',
-            minute: '2-digit'
-        })
+        const dateInscri = formatarDataDoTorneio(el.torneio.date_inscri)
+        const timeInscri = formatarHoraDoTorneio(el.torneio.date_inscri)
 
         items.push({
             uuid: el.uuid,
