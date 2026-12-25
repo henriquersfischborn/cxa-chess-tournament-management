@@ -244,7 +244,12 @@ export default function InscriptionForm() {
   const idPreenchido = (state: IdState) =>
     state.value !== '' && state.error === '' && !state.loading
   const idsBlocked = hasIds && !(idPreenchido(fide) && idPreenchido(cbx))
-  const consultando = hasIds && (fide.loading || cbx.loading)
+
+  // O aviso de consulta só entra depois que os DOIS IDs estão digitados. Antes
+  // disso cada campo consultado ao perder o foco trocava "Carregando..." por
+  // "Preencha os campos acima" e de volta: a tela piscava a cada ID digitado.
+  const idsDigitados = fide.value.trim() !== '' && cbx.value.trim() !== ''
+  const consultando = hasIds && idsDigitados && (fide.loading || cbx.loading)
 
   // ---- Conferência do nome / data de nascimento com o cadastro da CBX ----
   const nameError = useMemo(() => {
@@ -504,7 +509,14 @@ export default function InscriptionForm() {
               Solicitar inscrição
             </button>
 
-            {isPending ? <p className="error pErr">Enviando inscrição...</p> : ''}
+            {/* Aviso imediato ao clique: o envio confere os IDs nos sites
+                oficiais e manda os emails, então demora. Fica embaixo do botão
+                para o jogador não ficar olhando uma tela parada. */}
+            {isPending ? (
+              <p className="error pErr" role="status">Solicitando inscrição...</p>
+            ) : (
+              ''
+            )}
 
             {state.status === 'duplicate' ? (
               <p className="error pErr">Este jogador já está inscrito neste torneio (mesmo ID FIDE ou CBX).</p>

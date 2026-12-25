@@ -201,7 +201,9 @@ adicionar torneio já foi movido, e continua sendo navegação "dura" de propós
 
 `<p className="error">` inline, derivado ora de `state.emptyFields`, ora de
 busca de substring em `state.message`. Não há `aria-live`, `role="alert"` nem
-`aria-describedby`. Ver §5.
+`aria-describedby` — a única exceção é o aviso de envio em andamento da
+inscrição nova ("Solicitando inscrição...", `inscription-form.tsx`), que usa
+`role="status"` para o leitor de tela anunciar a espera. Ver §5.
 
 ### Divergência central: categoria
 

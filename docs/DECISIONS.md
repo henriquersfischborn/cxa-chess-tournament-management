@@ -324,8 +324,8 @@ FIDE. O preço é que o árbitro às vezes completa rating à mão.
 
 ### D2. Prazo de 3 s no envio + retentativa em `after()` com 9 s
 
-**Contexto.** O jogador aceita esperar ~3 s por "Enviando inscrição...", não 25
-s. Mas a FIDE às vezes responde em 5–10 s quando cai no perfil.
+**Contexto.** O jogador aceita esperar ~3 s com o aviso "Solicitando inscrição..."
+na tela, não 25 s. Mas a FIDE às vezes responde em 5–10 s quando cai no perfil.
 
 **Decisão.** Duas tentativas assimétricas: 3 s no caminho da resposta, e uma
 retentativa com 9 s agendada com `after()` quando a primeira ficou
