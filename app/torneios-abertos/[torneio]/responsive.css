@@ -80,6 +80,20 @@
         margin-top: 0px;
     }
 
+    /* `.form > div` usa `space-between` no celular; aqui os dois itens ficam
+       juntos, com a caixa alinhada à primeira linha do texto. */
+    #terms-row {
+        justify-content: flex-start;
+        align-items: flex-start;
+        gap: 10px;
+        margin-top: 4px;
+    }
+
+    #terms-row label {
+        font-size: 10.5pt;
+        line-height: 1.45;
+    }
+
     .obs-fide {
         margin-left: -25px;
     }

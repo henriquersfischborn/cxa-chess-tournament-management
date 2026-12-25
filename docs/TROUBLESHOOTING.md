@@ -20,6 +20,7 @@
 | Inscrição aceita jogador duplicado | [§10](#10-inscrição-duplicada-passa) |
 | Admin perdeu o acesso ao painel (redireciona ou mostra erro) | [§11](#11-ninguém-consegue-entrar-no-gerenciamento) |
 | "Adicionar torneio" dá erro / a tela some / nada é gravado | [§14](#14-adicionar-torneio-dá-erro-e-a-tela-some) |
+| Home e telas de banco dão 500 (`getaddrinfo ENOENT`) | [§15](#15-home-e-telas-de-banco-dão-500-getaddrinfo-enoent) |
 | Build da Vercel falha | [§12](#12-build-falha-na-vercel) |
 | Login só falha no build de produção ("Erro desconhecido") | [§13](#13-login-cai-em-erro-desconhecido-em-build-de-produção) |
 
@@ -424,7 +425,59 @@ capturada no cliente — o Next troca a tela inteira pela página de erro.
 
 ---
 
-## 15. Como investigar o que não está aqui
+## 15. Home e telas de banco dão 500 (`getaddrinfo ENOENT`)
+
+**Sintoma.** A home e todas as telas que leem o banco respondem 500, e o log do
+servidor mostra:
+
+```
+⨯ Error [PrismaClientKnownRequestError]:
+Invalid `db.torneio.findMany()` invocation …
+getaddrinfo ENOENT db.<ref>.supabase.co
+```
+
+As telas que **não** tocam o banco (`/entrar`, `/cadastro`, `/termos-de-uso`,
+`/politica-de-privacidade`) continuam 200 — é isso que isola a falha no banco.
+
+**Causa.** O host direto do Supabase (`db.<ref>.supabase.co`) só publica
+registro **AAAA (IPv6)** e esta rede não tem rota IPv6 default: o `getaddrinfo`
+termina em `ENOENT`. Não existe registro A, então não há caminho IPv4 para esse
+hostname — não é DNS quebrado da máquina, é o host que não tem IPv4.
+
+```bash
+nslookup -type=A db.<ref>.supabase.co 8.8.8.8      # sem resposta: não há IPv4
+nslookup -type=AAAA db.<ref>.supabase.co 8.8.8.8   # devolve 2600:1f1e:… (AWS sa-east-1)
+```
+
+**Solução (aplicada no `.env` local).** Usar o **pooler** do Supabase, que tem
+IPv4, em modo sessão (porta 5432) e com o usuário `postgres.<ref>`:
+
+```
+DATABASE_URL="postgresql://postgres.<ref>:<senha>@aws-1-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=verify-full&sslrootcert=<caminho>/supabase-root-2021.crt"
+```
+
+- O cluster é **`aws-1-sa-east-1`** para este projeto — `aws-0-sa-east-1`
+  responde `tenant/user postgres.<ref> not found`. A região sai do prefixo IPv6
+  do host direto: `2600:1f1e::/36` é AWS `sa-east-1`
+  (`https://ip-ranges.amazonaws.com/ip-ranges.json`).
+- A CA da Supabase não está no repositório de CAs do Node. O certificado
+  `Supabase Root 2021 CA` sai da própria cadeia
+  (`openssl s_client -starttls postgres -connect <pooler>:5432 -showcerts`) e
+  fica em `~/.cxa/supabase-root-2021.crt`; `sslrootcert` aponta para ele.
+  Sem isso, `sslmode=verify-full` falha com `SELF_SIGNED_CERT_IN_CHAIN`, e
+  `sslmode=no-verify` desligaria a verificação.
+- **Sem `sslmode`, o `pg` conecta sem TLS.** Foi como o projeto rodou até aqui;
+  não volte a esse estado.
+- Porta **5432** (sessão), não 6543 (transação): este app usa `@prisma/adapter-pg`
+  e não declara `pgbouncer=true`.
+
+**Produção.** A migração do Supabase para IPv6-only vale também para a Vercel:
+confira a `DATABASE_URL` de lá (pooler + CA, ou o add-on IPv4 do Supabase) antes
+de considerar o deploy saudável.
+
+---
+
+## 16. Como investigar o que não está aqui
 
 1. **Reproduza com o mínimo de dados.** Use `node scripts/inspect-data.js` para
    ver o estado real (é somente leitura).

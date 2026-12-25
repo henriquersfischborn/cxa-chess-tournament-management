@@ -278,7 +278,12 @@ z-index: 2;
 #history {
     display: flex;
     width: 100%;
-    max-height: 80vh;
+    /* `min-height`, não `max-height`: `div` nasce com `overflow: hidden`
+       (`globals.css`), então um teto de 80vh cortava o texto quando a coluna
+       da direita ficava mais alta que ele — o título perdia o topo e o último
+       parágrafo perdia o pé. A seção cresce com o texto; em telas largas o
+       mínimo de 80vh mantém a proporção com a imagem ao lado. */
+    min-height: 80vh;
     background: black;
     color: white;
     margin-bottom: 50px;

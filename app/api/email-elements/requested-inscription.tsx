@@ -67,6 +67,14 @@ export default function RequestedInscriptionEmail({
         <Linha rotulo="Rating FIDE" valor={inscricao.rtg_fide} />
         <Linha rotulo="Rating CBX" valor={inscricao.rtg_cbx} />
       </Section>
+
+      {/* Registro do aceite: o envio da inscrição só acontece com a caixa dos
+          termos marcada. Este e-mail, com data, é a cópia que fica com o
+          jogador — o sistema não guarda o aceite em coluna própria. */}
+      <Text style={notaAceite}>
+        Ao enviar a inscrição, você declarou ter lido e aceito os Termos de Uso e a
+        Política de Privacidade do Clube de Xadrez Araranguá.
+      </Text>
     </EmailLayout>
   );
 }
@@ -155,4 +163,14 @@ const colunaValor: CSSProperties = {
   fontWeight: 500,
   color: cores.preto,
   verticalAlign: 'top',
+};
+
+const notaAceite: CSSProperties = {
+  margin: '8px 0 0',
+  paddingTop: 14,
+  borderTop: `1px solid ${cores.linha}`,
+  fontFamily: fontes.poppins,
+  fontSize: 12,
+  lineHeight: '19px',
+  color: cores.textoSuave,
 };

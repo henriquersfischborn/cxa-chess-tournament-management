@@ -97,6 +97,8 @@ function formulario(opcoes: {
     formdata.set('uuidCat', UUID_CAT)
     formdata.set('division', 'Absoluto')
     formdata.set('hasFide', opcoes.hasFide ? 'true' : 'false')
+    // Aceite dos termos: obrigatório desde que a caixa entrou na inscrição.
+    formdata.set('acceptTerms', 'true')
 
     if (opcoes.hasFide) {
         formdata.set('idfide', '123')

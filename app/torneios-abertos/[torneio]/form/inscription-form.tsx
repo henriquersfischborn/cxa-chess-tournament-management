@@ -97,6 +97,7 @@ export default function InscriptionForm() {
   const [identityTouched, setIdentityTouched] = useState(false)
   const [divisionChoice, setDivisionChoice] = useState<'default' | 'absolute'>('default')
   const [receiptName, setReceiptName] = useState('')
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
   const receiptInput = useRef<HTMLInputElement | null>(null)
 
   const playerFide = hasIds ? fide.player : null
@@ -288,7 +289,8 @@ export default function InscriptionForm() {
   // ---- Envio ----
   const fieldsComplete = name.trim() !== '' && city.trim() !== '' && dateComplete
   const identityOk = !hasIds || (nameError === '' && infoError === '')
-  const canSubmit = price !== 0 && fieldsComplete && identityOk && receiptName !== ''
+  const canSubmit =
+    price !== 0 && fieldsComplete && identityOk && receiptName !== '' && acceptedTerms
   const showCategory =
     dateComplete && categoryStatus === 'found' && (!hasIds || infoError === '')
 
@@ -493,6 +495,24 @@ export default function InscriptionForm() {
               accept="image/*"
               hidden
             />
+          </div>
+
+          {/* Aceite dos termos: o botão de envio só libera com a caixa marcada,
+              e a action reconfere no servidor (é um POST público). Os links
+              abrem em outra aba para o jogador não perder o que já preencheu. */}
+          <div id="terms-row">
+            <input
+              id="accept-terms"
+              type="checkbox"
+              name="acceptTerms"
+              value="true"
+              checked={acceptedTerms}
+              onChange={(event) => setAcceptedTerms(event.currentTarget.checked)}
+            />
+            <label htmlFor="accept-terms">
+              Li e aceito os <a href="/termos-de-uso" target="_blank" rel="noopener noreferrer">termos de uso</a> e a <a href="/politica-de-privacidade" target="_blank" rel="noopener noreferrer">política de privacidade</a>
+              .
+            </label>
           </div>
 
           <div id="final-button" className={canSubmit ? '' : 'disableDiv'}>

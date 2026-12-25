@@ -69,6 +69,10 @@
 
      #history{
         flex-direction: column-reverse;
+        /* No celular o layout já é uma coluna: imagem de altura fixa (320px) e texto
+           abaixo dela. Não há teto nem piso de altura a impor — a seção mede o que
+           as duas peças medem (`min-height: 0` anula o piso de 80vh do desktop). */
+        min-height: 0;
         max-height: none;
         height: auto;
     }

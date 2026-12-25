@@ -72,7 +72,7 @@ produção:
 | --- | --- |
 | `FIDE_PROXY` | **já configurada** — a FIDE não funciona a partir da Vercel sem ela (IP de datacenter bloqueado). A chave do Worker foi perdida: ver §4 |
 | `NEXT_PUBLIC_APP_URL` | deve apontar para o domínio público, porque os e-mails montam URLs a partir dela |
-| `DATABASE_URL` | string de conexão do Supabase, **com pooler** se o projeto estiver no modo *connection pooling* |
+| `DATABASE_URL` | string de conexão do Supabase, **com pooler** se o projeto estiver no modo *connection pooling*. O host direto `db.<ref>.supabase.co` é **IPv6-only**: se a saída da Vercel não tiver IPv6, use o pooler (IPv4) com `sslmode=verify-full` + CA da Supabase — ver [`TROUBLESHOOTING.md` §15](./TROUBLESHOOTING.md#15-home-e-telas-de-banco-dão-500-getaddrinfo-enoent) |
 | `AUTH_SECRET` | **precisa ser diferente** do usado em desenvolvimento; qualquer rotação invalida todas as sessões ativas |
 | `AUTH_TRUST_HOST` | **só fora da Vercel.** Na Vercel o Auth.js confia no host sozinho (variável `VERCEL` presente); em VPS, Docker ou outro PaaS, sem `AUTH_TRUST_HOST=true` (ou `AUTH_URL`) **todo login falha** com `UntrustedHost` e a tela mostra "Erro desconhecido" — ver [K33](./KNOWN_ISSUES.md#k33-next-start-local-e-hospedagem-fora-da-vercel-quebra-todo-login) |
 

@@ -21,6 +21,8 @@ layout raiz e, portanto, exibem header e footer.
 | `/entrar` | [`app/(auth)/entrar/page.tsx`](../app/(auth)/entrar/page.tsx) | Server (async) | `searchParams` → `urlBack` |
 | `/esqueci-minha-senha` | [`app/(auth)/esqueci-minha-senha/page.tsx`](../app/(auth)/esqueci-minha-senha/page.tsx) | Server | o form lê `?email=` via `useSearchParams` |
 | `/redefinir-senha` | [`app/(auth)/redefinir-senha/page.tsx`](../app/(auth)/redefinir-senha/page.tsx) | Server | o form lê `?email=` e `?token=` |
+| `/termos-de-uso` | [`app/(legal)/termos-de-uso/page.tsx`](../app/(legal)/termos-de-uso/page.tsx) | Server | — (texto estático; a moldura vem do layout do grupo `(legal)`) |
+| `/politica-de-privacidade` | [`app/(legal)/politica-de-privacidade/page.tsx`](../app/(legal)/politica-de-privacidade/page.tsx) | Server | — (idem) |
 | `/minhas-inscricoes` | [`app/minhas-inscricoes/page.tsx`](../app/minhas-inscricoes/page.tsx) | Server (async) | `auth()` + `db.incricao.findMany` + Storage |
 | `/minhas-inscricoes/[inscricao]/editar-informacoes` | `.../editar-informacoes/layout.tsx` + `page.tsx` | Server + Server | `requireUserPage()`, inscrição por `uuid` + `id_usuario`, Supabase `getPublicUrl`, `TournamentProvider` |
 | `/torneios-abertos` | [`app/torneios-abertos/page.tsx`](../app/torneios-abertos/page.tsx) | Server (async) | Prisma + Storage em paralelo; monta lista serializável |
@@ -50,6 +52,10 @@ Regras aplicadas, em ordem (`proxy.ts:18-60`):
 2. `/minhas-inscricoes` sem sessão → redireciona para `/`.
 3. `/gerenciamento` sem sessão **ou** sem `token.user.admin` → redireciona para `/`.
 4. `/torneios-abertos` sem sessão → `/entrar?urlBack=<caminho>`.
+
+> `/termos-de-uso` e `/politica-de-privacidade` **não** estão no matcher: são
+> páginas públicas de propósito, porque o link delas é aberto de dentro do
+> formulário de inscrição (inclusive antes do login existir na aba).
 
 > **`proxy.ts` não é a fronteira de autorização.** Ele protege navegação por
 > caminho, mas Server Actions são endpoints POST públicos. Toda página
@@ -92,6 +98,7 @@ header mobile, footer desktop, footer mobile). Cada instância roda
 - `Torneios abertos` → `/torneios-abertos`
 - se `user`: `Minhas inscrições`; senão: `Entrar`
 - se `user && admin`: `Gerenciamento` → `/gerenciamento/torneios`
+- se `legal` (só o rodapé passa a prop): `Termos de uso` e `Política de privacidade`, entre o último item de navegação e o botão `Sair` — no header eles não aparecem
 - se `user`: botão `Sair`
 
 **Defeito conhecido:** o item "Gerenciamento" testa
@@ -234,6 +241,20 @@ que é a **validação de servidor compartilhada** pelos dois fluxos e valida po
 | Aviso de site oficial indisponível | exibido ao jogador | **não exibido, de propósito**: o código decide que "o jogador não tem o que fazer com isso, e a conferência segue pela CBX" (`individual.tsx:252-259`). O estado só desabilita o formulário. |
 | Bloqueio durante consulta | `idsBlocked` | expressão booleana repetida em dois lugares |
 | `hasFide` | controlado (`checked`) | semi-controlado (`defaultChecked`) |
+
+### Aceite dos termos de uso
+
+A inscrição nova exige marcar a caixa `acceptTerms` (`inscription-form.tsx`). O
+botão de envio mora em `#final-button`, que recebe `disableDiv` (opacidade +
+`pointer-events: none`) enquanto `canSubmit` for falso; a caixa de aceite fica
+**fora** desse bloco, senão ela mesma ficaria não clicável. Os dois links
+(`/termos-de-uso` e `/politica-de-privacidade`) abrem em outra aba para o jogador
+não perder o formulário preenchido.
+
+O servidor reconfere (`submit-inscription.ts`): sem `acceptTerms === 'true'`, a
+action devolve `{ status: 'error' }` antes de consultar o banco. O aceite **não**
+é gravado em coluna própria — a cópia datada que fica registrada é o e-mail
+"Inscrição solicitada" (`app/api/email-elements/requested-inscription.tsx`).
 
 ### Formulários de torneio (admin)
 

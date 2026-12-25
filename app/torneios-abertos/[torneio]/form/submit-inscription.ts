@@ -145,6 +145,16 @@ export async function submitInscription(
 
   if (!genero) return { status: 'error', message: 'Preencha todos os campos obrigatórios (*).' }
 
+  // O aceite dos termos de uso e da política de privacidade é condição para
+  // registrar a inscrição. A tela só libera o botão com a caixa marcada, mas
+  // esta action é um POST público: a conferência precisa existir aqui também.
+  if (formData.get('acceptTerms') !== 'true') {
+    return {
+      status: 'error',
+      message: 'É necessário aceitar os termos de uso e a política de privacidade para se inscrever.',
+    }
+  }
+
   const [, dia, mes, ano] = birthDate
 
   const category = await db.categoria.findFirst({

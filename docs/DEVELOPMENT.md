@@ -42,6 +42,14 @@ explicitamente com `dotenv`.
 
 `ACCESS_TOKEN`, `DIRECT_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 
+> **Sobre o host em `DATABASE_URL`.** O host direto `db.<ref>.supabase.co` só
+> publica registro AAAA (IPv6). Em rede sem rota IPv6 — como a daqui —, todo
+> acesso ao banco falha com `getaddrinfo ENOENT`. Use o **pooler**
+> (`aws-1-sa-east-1.pooler.supabase.com:5432`, usuário `postgres.<ref>`) com
+> `sslmode=verify-full&sslrootcert=~/.cxa/supabase-root-2021.crt`. O passo a
+> passo, com o diagnóstico, está em
+> [`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md#15-home-e-telas-de-banco-dão-500-getaddrinfo-enoent).
+
 Existem no arquivo local provavelmente por sobra de configuração inicial. Não
 remova sem confirmar com o responsável (algumas podem ser necessárias para
 ferramentas externas), mas **não as use em código novo** — se você precisar do

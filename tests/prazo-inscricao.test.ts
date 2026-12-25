@@ -47,6 +47,8 @@ function formulario() {
     form.set('borndate', '01/01/2000')
     form.set('genre', 'masc')
     form.set('uuidCat', 'categoria-de-teste')
+    // Aceite dos termos: obrigatório desde que a caixa entrou na inscrição.
+    form.set('acceptTerms', 'true')
 
     return form
 }

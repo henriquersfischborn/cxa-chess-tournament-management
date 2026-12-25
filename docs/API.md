@@ -177,6 +177,7 @@ async function submitInscription(_previousState: InscriptionState, formData: For
 | `borndate` | sim | `dd/mm/aaaa` |
 | `genre` | sim | `masc` \| `fem` |
 | `uuidCat` | sim | categoria do torneio |
+| `acceptTerms` | sim | `'true'` = aceite dos termos de uso e da política de privacidade |
 | `division` | não | **nome** da divisão escolhida; ausente = divisão padrão |
 | `hasFide` | não | `'true'` habilita a leitura de `idfide`/`idcbx` |
 | `idfide`, `idcbx` | não | inteiros |
@@ -185,18 +186,19 @@ async function submitInscription(_previousState: InscriptionState, formData: For
 **Ordem de execução** (importa: cada passo pode encerrar a action):
 
 1. campos obrigatórios presentes? → `{ status: 'error' }`
-2. categoria existe? → erro genérico
-3. **torneio aberto?** (`validarTorneioAberto`) → motivo
-4. duplicidade por ID (em paralelo com `auth()`) → `{ status: 'duplicate' }`
-5. sessão tem e-mail? → erro de sessão
-6. `Promise.all` de: usuário, divisões, categorias, consulta FIDE, consulta CBX
-7. `validarCategoria` → motivo
-8. escolha da divisão + `validarDivisao` → motivo
-9. `classifyTime` → classe de tempo
-10. comprovante válido? → motivo
-11. `db.incricao.create`
-12. upload do comprovante (falha → desfaz a inscrição)
-13. `after()`: retentativa FIDE/CBX e os dois e-mails
+2. aceite dos termos (`acceptTerms === 'true'`)? → erro, **antes de qualquer consulta ao banco**
+3. categoria existe? → erro genérico
+4. **torneio aberto?** (`validarTorneioAberto`) → motivo
+5. duplicidade por ID (em paralelo com `auth()`) → `{ status: 'duplicate' }`
+6. sessão tem e-mail? → erro de sessão
+7. `Promise.all` de: usuário, divisões, categorias, consulta FIDE, consulta CBX
+8. `validarCategoria` → motivo
+9. escolha da divisão + `validarDivisao` → motivo
+10. `classifyTime` → classe de tempo
+11. comprovante válido? → motivo
+12. `db.incricao.create`
+13. upload do comprovante (falha → desfaz a inscrição)
+14. `after()`: retentativa FIDE/CBX e os dois e-mails
 
 **Retorno:** `idle | duplicate | error{message} | success`.
 Um sucesso **não garante** comprovante nem rating — só a criação da linha.
@@ -430,6 +432,7 @@ Convenções:
 | Regra | Módulo de validação | Autoridade |
 | --- | --- | --- |
 | Campos obrigatórios da inscrição | `submit-inscription.ts:139-145` | servidor |
+| Aceite dos termos de uso (`acceptTerms`) | `submit-inscription.ts` (bloco logo após os campos obrigatórios) | servidor |
 | Torneio aberto | `lib/regras-inscricao.ts:194-207` | servidor |
 | Categoria elegível | `lib/regras-inscricao.ts:76-147` | servidor |
 | Divisão permitida | `lib/regras-inscricao.ts:155-185` | servidor |

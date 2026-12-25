@@ -189,6 +189,44 @@ summary p {
     margin-top: 30px;
 }
 
+/* Aceite dos termos, logo acima do botão de envio. Fica fora de
+   `#final-button` de propósito: enquanto o envio está desabilitado aquele
+   bloco recebe `pointer-events: none`, e a caixa precisa continuar clicável. */
+#terms-row {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+#terms-row input[type="checkbox"] {
+    flex-shrink: 0;
+}
+
+/* O `label` global (globals.css) é `display: flex`, e um flex container
+   descarta os espaços entre o texto e os links — as palavras saíam grudadas
+   ("os termos de usoe a"). `display: block` devolve o fluxo normal do texto. */
+#terms-row label {
+    display: block;
+    width: 100%;
+    font-size: 12pt;
+    font-weight: 300;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+#terms-row a {
+    color: var(--mainblue);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+#terms-row a:hover {
+    color: #024b6e;
+}
+
 #qr-div div {
     flex: 1;
 }

@@ -232,6 +232,29 @@ precisa preservar a navegação completa.
 **Registro.** Código: `app/(auth)/(logout)/action.ts:5-12` e
 `components/header/menuList.tsx:16-20`.
 
+### B9. Sem banner de cookies: só existem cookies essenciais
+
+**Contexto.** O sistema guarda dados pessoais de jogadores (inclusive menores) e
+não tinha nenhum documento de termos ou de privacidade. Ao publicá-los, a
+pergunta era se faltava também um pedido de consentimento de cookies.
+
+**Decisão.** Não existe banner. Os únicos cookies são os do Auth.js —
+`authjs.session-token`, `authjs.csrf-token` e `authjs.callback-url` —, todos
+estritamente necessários para manter a sessão e proteger o formulário contra
+CSRF. Não há análise de audiência, publicidade, pixel nem rastreamento de
+terceiros, e a orientação da ANPD não exige consentimento para cookie
+estritamente necessário.
+
+**Consequência.** Se algum dia entrar um script de medição (Vercel Analytics,
+Google Analytics, pixel), o banner deixa de ser dispensável e precisa vir junto
+com a atualização da política de privacidade. A lista de cookies e de
+operadores também está lá (`app/(legal)/politica-de-privacidade/page.tsx`) —
+mexer em integração nova obriga a revisar aquela página.
+
+**Registro.** Cookies: `auth.ts` (nenhuma configuração de `cookies`, então valem
+os padrões do Auth.js). Texto: `app/(legal)/politica-de-privacidade/page.tsx`
+(item 4).
+
 ---
 
 ## C. Regras de inscrição
@@ -304,6 +327,26 @@ edição, não.
 mensagem. Não "corrija" isso para ficar igual à inscrição sem combinar.
 
 **Registro.** Código: `individual.tsx:252-259`.
+
+### C6. Aceite dos termos validado no cliente e no servidor
+
+**Contexto.** A inscrição passou a exigir aceite dos termos de uso e da política
+de privacidade. A tentação era validar só na tela, já que o botão fica
+desabilitado — mas toda Server Action é um endpoint POST público.
+
+**Decisão.** O aceite é checado nos dois lados: a tela tira o envio de
+`canSubmit` sem a caixa marcada e `submitInscription` recusa `acceptTerms`
+diferente de `'true'` **antes** de qualquer consulta ao banco (falha barata,
+mensagem clara, e o teste `tests/aceite-termos.test.ts` garante que o banco não é
+tocado).
+
+**Consequência.** O aceite **não** é persistido: não existe coluna para ele, e
+criar uma exige autorização para mexer no schema. A prova datada é o e-mail
+"Inscrição solicitada", que informa ao jogador o que ele aceitou. Guardar data e
+versão dos termos é dívida registrada (ver §F).
+
+**Registro.** `form/inscription-form.tsx`, `form/submit-inscription.ts`,
+`tests/aceite-termos.test.ts`.
 
 ---
 
@@ -484,3 +527,4 @@ trabalhar em algum deles, **decida e documente**.
 | `components/ui/switch` completo e não usado | sem coluna de "ativo" no schema | abandonado ou pendente? |
 | Migrations não refletem o schema | só `usuario` está em `prisma/migrations` | gerar baseline a partir do banco? ver [`DATABASE.md`](./DATABASE.md) |
 | Suíte de testes não executava | faltava `vitest.config.ts` | resolvido: 276 unitários + 50 de integração — ver [`TESTING.md`](./TESTING.md) |
+| Aceite dos termos não é persistido | a caixa é obrigatória, mas não há coluna com data/versão; a prova é o e-mail do jogador | criar `incricao.aceite_em`/`aceite_versao` (exige autorização para alterar o schema)? |

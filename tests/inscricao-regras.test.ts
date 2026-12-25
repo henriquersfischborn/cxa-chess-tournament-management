@@ -87,6 +87,8 @@ function formulario(uuidCat: string, borndate = '04/05/2012', ids: { fide?: stri
     formdata.set('uuidCat', uuidCat)
     formdata.set('division', 'Absoluto')
     formdata.set('fileComprovante', new File([], ''))
+    // Aceite dos termos: obrigatório desde que a caixa entrou na inscrição.
+    formdata.set('acceptTerms', 'true')
 
     if (ids.fide !== undefined || ids.cbx !== undefined) {
         formdata.set('hasFide', 'true')

@@ -1,0 +1,28 @@
+@media (max-width: 768px) {
+    #legal-page {
+        padding: 35px 18px 45px 18px;
+    }
+
+    #legal-content {
+        gap: 14px;
+    }
+
+    #legal-content h1 {
+        font-size: 20pt;
+    }
+
+    #legal-content h2 {
+        font-size: 13.5pt;
+        margin-top: 18px;
+    }
+
+    /* 11pt (≈ 14,6px) fica legível no celular sem estourar a quebra de linha. */
+    #legal-content p {
+        font-size: 11pt;
+        line-height: 1.65;
+    }
+
+    #legal-content #legal-updated {
+        font-size: 9.5pt;
+    }
+}

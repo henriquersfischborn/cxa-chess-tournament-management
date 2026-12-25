@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTransition } from "react";
 
 
-export default function Menu ({user, admin}: {user: boolean, admin: boolean}) {
+export default function Menu ({user, admin, legal = false}: {user: boolean, admin: boolean, legal?: boolean}) {
     const pathname = usePathname()
     const [isPending, startTransition] = useTransition()
 
@@ -36,6 +36,16 @@ export default function Menu ({user, admin}: {user: boolean, admin: boolean}) {
                 )}
                 {user && admin ? (
                     <a className={`menu-item ${pathname == '/gerenciamento' ? 'selected' : ''}`} href="/gerenciamento/torneios">Gerenciamento</a>
+                ) : ('')}
+
+                {/* Termos e privacidade só no rodapé (`legal`): ficam entre o
+                    último item de navegação e o botão "Sair", que continua
+                    sendo a última linha do menu. */}
+                {legal ? (
+                    <>
+                        <a className={`menu-item ${pathname == '/termos-de-uso' ? 'selected' : ''}`} href="/termos-de-uso">Termos de uso</a>
+                        <a className={`menu-item ${pathname == '/politica-de-privacidade' ? 'selected' : ''}`} href="/politica-de-privacidade">Política de privacidade</a>
+                    </>
                 ) : ('')}
 
                 {user ? (

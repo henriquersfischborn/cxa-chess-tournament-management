@@ -457,3 +457,28 @@ administrador pode promover e rebaixar qualquer conta, inclusive a própria —
 **Efeito colateral.** Rebaixar uma conta remove o acesso ao painel
 imediatamente, porque o banco é reconferido a cada verificação
 (`lib/auth-guard.ts:54-67`).
+
+---
+
+## R13. Aceite dos termos de uso e da política de privacidade
+
+**Regra.** A inscrição nova só é registrada com a caixa de aceite marcada no
+formulário. Sem ela, o botão de envio nem libera na tela e a action devolve
+`{ status: 'error' }` **antes** de consultar o banco.
+
+**Onde.** `app/torneios-abertos/[torneio]/form/inscription-form.tsx` (estado
+`acceptedTerms`, que entra em `canSubmit`) e `.../form/submit-inscription.ts`
+(checagem de `acceptTerms === 'true'`). A caixa enviada é `name="acceptTerms"`.
+
+**Onde os documentos vivem.** `/termos-de-uso` e `/politica-de-privacidade`
+(`app/(legal)/`), páginas públicas ligadas pelo rodapé de todas as telas e pelo
+próprio texto da caixa.
+
+**O aceite não é gravado em coluna própria.** Não existe campo no schema para
+isso; a cópia datada do aceite é o e-mail "Inscrição solicitada"
+(`app/api/email-elements/requested-inscription.tsx`), enviado ao jogador ao fim
+do envio. Guardar data e versão dos termos exigiria mudança de schema — ver
+[`DECISIONS.md`](./DECISIONS.md#f-dívidas-que-ainda-não-têm-decisão-registrada).
+
+**Escopo.** A edição de uma inscrição existente (`/minhas-inscricoes`) **não**
+pede o aceite de novo: o aceite é da inscrição, não de cada alteração.

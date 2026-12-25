@@ -68,6 +68,12 @@ app/
 │   ├── esqueci-minha-senha/        /esqueci-minha-senha
 │   └── redefinir-senha/            /redefinir-senha
 │
+├── (legal)/                        páginas institucionais (sem segmento na URL)
+│   ├── layout.tsx                  moldura compartilhada (#legal-page); importa o CSS das duas
+│   ├── unique.css, responsive.css  estilos das duas páginas
+│   ├── termos-de-uso/              /termos-de-uso
+│   └── politica-de-privacidade/    /politica-de-privacidade
+│
 ├── api/
 │   ├── auth/[...nextauth]/route.ts reexporta handlers do Auth.js
 │   ├── diagnostico-fide/route.ts   GET de diagnóstico da consulta à FIDE
